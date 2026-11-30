@@ -8,7 +8,7 @@ context use within one speaker is legitimate, so the leakage is the cross-speake
 one, by distance from the join. The joined signal is k * HOP + 1 samples long, so frame i maps to reversed frame k - i.
 Clips: probe 1's cached originals (Zeroth-Korean val, numeric speaker ids).
 
-    python -m vocal_analysis.eval.probes.reversal <ckpt> [...]   ($VA_DEVICE=cuda)
+    python -m voice_bench.eval.probes.reversal <ckpt> [...]   ($VA_DEVICE=cuda)
 """
 
 from __future__ import annotations
@@ -57,10 +57,10 @@ def _join(a: np.ndarray, b: np.ndarray) -> tuple[np.ndarray, int]:
 def score(ckpt: str) -> dict:
     import torch
 
-    from ...models.infer import analyse, load_teacher
+    from ...model import analyse, load_model
 
     dev = torch.device(os.environ.get("VA_DEVICE", "cpu"))
-    model = load_teacher(ckpt, dev)[0]
+    model = load_model(ckpt, dev)
     rows = {kind: {o: [[] for _ in BINS] for o in OUTS} for kind in ("cross", "same")}
     for kind, x, j in joins():
         fw = analyse(model, x, dev, window_frames=None)
@@ -89,11 +89,11 @@ def score_direction(ckpt: str) -> dict:
     Per item and formant: median |error| (cents) over the scored frames each way, and median |forward - reversed|."""
     import torch
 
-    from ...models.infer import analyse, load_teacher
+    from ...model import analyse, load_model
     from . import measures as M
 
     dev = torch.device(os.environ.get("VA_DEVICE", "cpu"))
-    model = load_teacher(ckpt, dev)[0]
+    model = load_model(ckpt, dev)
     meta = json.loads((SRC / "meta.json").read_text(encoding="utf-8"))
     n_items = len(meta["items"])
     fwd, rev, diff = (np.full((n_items, 4), np.nan) for _ in range(3))

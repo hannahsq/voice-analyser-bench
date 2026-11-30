@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from vocal_analysis.eval import phonation as P
+from voice_bench.eval import phonation as P
 
 SR = P.SR
 

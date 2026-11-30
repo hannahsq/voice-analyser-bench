@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "voice-bench"
+dynamic = ["version"]
+description = "Evaluation suite for voice analysers: gold-set loaders and tiers, metrics, closed-phase references, invariance probes, baselines, milestone acceptance"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=1.26",
+    "scipy>=1.11",
+    "pyyaml>=6",
+    "soundfile>=0.12",
+    "vocal-synth @ git+https://github.com/hannahsq/vocal-synth@v1.0.0rc1",  # probe stimuli, resynthesis, the hard suite
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+baselines = ["praat-parselmouth>=0.4", "torchcrepe>=0.0.24"]  # Praat formants and f0; CREPE (needs torch)
+probes = ["pyworld>=0.3.5"]  # the WORLD probe
+# torch is not listed: the model adapter brings it, from whichever index suits the machine (ROCm, CUDA, CPU)
+
+[tool.setuptools.dynamic]
+version = {attr = "voice_bench.__version__"}
+
+[tool.setuptools.packages.find]
+include = ["voice_bench*"]
+
+[tool.setuptools.package-data]
+"voice_bench.eval" = ["tiers.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["gpu: needs a working torch GPU device",
+           "slow: over ~10 s on its own; the default run includes it, -m \"not slow\" is the quick loop"]

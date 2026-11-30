@@ -6,8 +6,8 @@ plausible speaker). The resampling starts from the stored file, so PTDB-TUG (48 
 both directions and its reference f0 scales exactly; Hillenbrand (16 kHz) is scaled up only (r > 1), and its formant
 references scale exactly. Files: probe 3's (Hillenbrand dev, every file; PTDB-TUG dev, 20 per speaker).
 
-    python -m vocal_analysis.eval.probes.scale render
-    python -m vocal_analysis.eval.probes.scale score <ckpt> [...]   ($VA_DEVICE=cuda)
+    python -m voice_bench.eval.probes.scale render
+    python -m voice_bench.eval.probes.scale score <ckpt> [...]   ($VA_DEVICE=cuda)
 """
 
 from __future__ import annotations
@@ -76,11 +76,11 @@ def score(ckpt: str, log=print) -> dict:
     50 cents of the scaled reference."""
     import torch
 
-    from ...models.infer import analyse, load_teacher
+    from ...model import analyse, load_model
 
     meta = json.loads((CACHE / "meta.json").read_text(encoding="utf-8"))
     dev = torch.device(os.environ.get("VA_DEVICE", "cpu"))
-    model = load_teacher(ckpt, dev)[0]
+    model = load_model(ckpt, dev)
     items = meta["items"]
     nc = max(len(v) for v in meta["rates"].values())
     Y = {o: np.full((len(items), nc), np.nan) for o in OUTS}

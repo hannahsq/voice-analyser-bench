@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 import soundfile as sf
 
-from vocal_analysis.eval.datasets import hillenbrand, mdb_stem_synth, mir1k, ptdb_tug, registry
+from voice_bench.eval.datasets import hillenbrand, mdb_stem_synth, mir1k, ptdb_tug, registry
 
 
 def wav(path: Path, sr=16000, seconds=0.1, channels=1):

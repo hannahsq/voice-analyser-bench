@@ -1,0 +1,41 @@
+# voice-bench
+
+An evaluation suite for voice analysers that estimate f0, voicing, and formants F1-F4 with bandwidths. It covers:
+- **Gold sets and tiers**: loaders for Hillenbrand, PTDB-TUG, MIR-1K, MDB-stem-synth, CMU ARCTIC and others, with a
+  fixed speaker split into tiers. *dev* decides, *semi-private* confirms (each use logged), and the *lockbox* opens only
+  at milestone acceptance (`voice_bench/eval/tiers.json`, fixed once written).
+- **Metrics**: detection rate within tolerance, MAE and raw pitch accuracy, with paired speaker bootstraps.
+- **References**: closed-phase formant references from EGG, and QCP.
+- **Probes**: an invariance and equivariance probe suite. It resynthesises clips with one factor changed (f0, tract
+  length, voice quality, channel, timing, reversal, scale, and more) and measures what the analyser's outputs do.
+- **Baselines**: Praat (defaults, a ceiling sweep, FastTrack), TVLP, CREPE and others.
+
+It was split from [voice-analyser](https://github.com/hannahsq/voice-analyser) at its `m3-accept` tag (commit `8f8bb83`;
+decision D-164 in that repo's `docs/decisions.md`), with the history of the moved files kept. Commit messages before the
+split refer to that decision log (D-xxx). Synthesis comes from
+[vocal-synth](https://github.com/hannahsq/vocal-synth).
+
+## No data here
+
+The repository holds code and manifests only. Each corpus is fetched from its original source (`voice_bench.data.download`)
+into a data root you choose (`configs/default.yaml`, `data.root`), under that corpus's own licence. Several gold sets are
+for research use only.
+
+## Scoring a model
+
+Models are scored through an adapter: a module with `load(checkpoint, device)` and `analyse(model, audio, device, ...)`
+(see `voice_bench/model.py`), named by `VOICE_BENCH_ADAPTER`. For example:
+
+    VOICE_BENCH_ADAPTER=vocal_analysis.bench_adapter python -m voice_bench.eval.probes.run score shift <checkpoint>
+
+## Install and test
+
+    git submodule update --init      # TVLP baseline (voice-dataset-labeler)
+    pip install -e ".[dev,baselines,probes]"
+    python -m pytest -q
+
+torch is not a dependency of the package: install it from the index that suits your machine.
+
+## Licence
+
+MIT (`LICENSE`). The corpora keep their own licences.

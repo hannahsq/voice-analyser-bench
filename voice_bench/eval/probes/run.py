@@ -1,7 +1,7 @@
 """Render, cache and score the probes (D-050).
 
-    python -m vocal_analysis.eval.probes.run render <probe> [--per-group 6]
-    python -m vocal_analysis.eval.probes.run score <probe> <ckpt> [<ckpt> ...]   ($VA_DEVICE=cuda)
+    python -m voice_bench.eval.probes.run render <probe> [--per-group 6]
+    python -m voice_bench.eval.probes.run score <probe> <ckpt> [<ckpt> ...]   ($VA_DEVICE=cuda)
 
 Probes: counterfactual (1: length, f0), shift (2), timing (4), voice (6), bandwidth (7), polezero (8), chain (9), articulation (10). Renders are cached under
 data/probes/<probe>_v1/ so every model hears identical audio; scores go to reports/probes/<probe>/<run>.{txt,json}.
@@ -96,7 +96,7 @@ def render_articulation(log=print) -> Path:
     shared."""
     import dataclasses
 
-    from ...synth.sampler import SynthConfig, generate
+    from vocal_synth.synth.sampler import SynthConfig, generate
 
     out = CACHE / "articulation_v1"
     out.mkdir(parents=True, exist_ok=True)
@@ -125,7 +125,7 @@ def render_voice(log=print) -> Path:
     jitter and shimmer to fixed values (each still one uniform draw, so every other draw is shared)."""
     import dataclasses
 
-    from ...synth.sampler import SynthConfig, generate
+    from vocal_synth.synth.sampler import SynthConfig, generate
 
     out = CACHE / "voice_v1"
     out.mkdir(parents=True, exist_ok=True)
@@ -214,12 +214,12 @@ KEYS = [f"F{k}" for k in range(1, 5)] + [f"B{k}" for k in range(1, 5)] + [f"sF{k
 def score_probe(probe: str, ckpt: str, log=print) -> dict:
     import torch
 
-    from ...models.infer import analyse, load_teacher
+    from ...model import analyse, load_model
 
     src = CACHE / f"{probe}_v1"
     meta = json.loads((src / "meta.json").read_text(encoding="utf-8"))
     dev = torch.device(os.environ.get("VA_DEVICE", "cpu"))
-    model = load_teacher(ckpt, dev)[0]
+    model = load_model(ckpt, dev)
     conds = [_cond(c) for c in meta["conditions"]]
     extra = probe == "counterfactual"  # last column: the original clip
     n_items = len(meta["items"])

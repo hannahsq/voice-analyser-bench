@@ -97,17 +97,23 @@ def libritts_items() -> list[tuple[str, str, str, np.ndarray]]:
     return items
 
 
+def _val_ids(n_clips: int, val_frac: float = 0.02) -> np.ndarray:
+    """The validation clips of a synthetic set: the last val_frac of its indices (voice-analyser's
+    `train.data.split_ids`, copied here in D-164 so the bench does not import the trainer)."""
+    n_val = max(1, int(n_clips * val_frac))
+    return np.arange(n_clips - n_val, n_clips)
+
+
 def gate_items(real_bands: list[int]) -> list[tuple[str, str, str, np.ndarray, np.ndarray]]:
     """(key, group, sex '?', audio, label formants) for clean train_v2 validation clips matched to real_bands' counts"""
-    from ...synth.sampler import SynthConfig, generate
-    from ...train.data import split_ids
+    from vocal_synth.synth.sampler import SynthConfig, generate
 
     idx = json.loads(Path("data/synth/train_v2/index.json").read_text())
     cfg_d = dict(idx["synth_config"])
     cfg = SynthConfig(**{k: tuple(v) if isinstance(v, list) else v for k, v in cfg_d.items() if k in SynthConfig.__dataclass_fields__})
     need = {b: real_bands.count(b) for b in range(len(BANDS))}
     out = []
-    for i in split_ids(idx["n_clips"])[1]:
+    for i in _val_ids(idx["n_clips"]):
         if not any(need.values()):
             break
         clip = generate(int(i), cfg, idx["seed"])

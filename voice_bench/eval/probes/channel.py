@@ -9,8 +9,8 @@ the reference's voiced frames, against the clean file.
 Conditions are deterministic (each draws from a generator seeded by the file and the condition) and cached as int16
 under data/probes/channel_v1/, so every model hears the same audio. Gold audio is only evaluated here, on dev speakers.
 
-    python -m vocal_analysis.eval.probes.channel render
-    python -m vocal_analysis.eval.probes.channel score <ckpt> [...]   ($VA_DEVICE=cuda)
+    python -m voice_bench.eval.probes.channel render
+    python -m voice_bench.eval.probes.channel score <ckpt> [...]   ($VA_DEVICE=cuda)
 """
 
 from __future__ import annotations
@@ -25,8 +25,8 @@ import numpy as np
 from scipy.signal import butter, fftconvolve, sosfilt, sosfiltfilt
 
 from ...data.manifest import read_manifest
-from ...synth import channel as ch
-from ...synth import codecs
+from vocal_synth.synth import channel as ch
+from vocal_synth.synth import codecs
 from ..datasets import load_audio, registry
 from ..tiers import filter_rows
 from . import measures as M
@@ -114,11 +114,11 @@ def score(ckpt: str, log=print) -> dict:
     them); PTDB-TUG, counts of reference-voiced frames, within 50 cents, and judged voiced."""
     import torch
 
-    from ...models.infer import analyse, load_teacher
+    from ...model import analyse, load_model
 
     meta = json.loads((CACHE / "meta.json").read_text(encoding="utf-8"))
     dev = torch.device(os.environ.get("VA_DEVICE", "cpu"))
-    model = load_teacher(ckpt, dev)[0]
+    model = load_model(ckpt, dev)
     nc = len(meta["conditions"])
     items = meta["items"]
     hf = np.full((len(items), nc, 4), np.nan)
