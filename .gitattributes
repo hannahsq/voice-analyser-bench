@@ -1,0 +1,2 @@
+# manifest_hash() hashes the bytes, so every checkout must have the same line endings (D-164)
+*.csv text eol=lf

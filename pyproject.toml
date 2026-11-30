@@ -31,6 +31,7 @@ include = ["voice_bench*"]
 
 [tool.setuptools.package-data]
 "voice_bench.eval" = ["tiers.json"]
+"voice_bench.eval.probes" = ["thresholds.json"]  # D-126's thresholds, read by the acceptance scorer
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
