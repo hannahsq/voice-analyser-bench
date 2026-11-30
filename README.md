@@ -28,6 +28,19 @@ Models are scored through an adapter: a module with `load(checkpoint, device)` a
 
     VOICE_BENCH_ADAPTER=vocal_analysis.bench_adapter python -m voice_bench.eval.probes.run score shift <checkpoint>
 
+An adapter may also set `DEFAULT_WINDOW`, `load_with_info`, `version_tag` and `describe`, which go into cache keys and
+report descriptions (`voice_bench/model.py`). `voice_bench.eval.model_eval` scores a checkpoint on the gold sets and the
+synthetic hard-case suite.
+
+## Milestone acceptance
+
+`python -m voice_bench.accept SPEC <command>` compares a candidate's seed mean with a baseline's: the gold sets with
+paired speaker bootstraps (dev decides; semi-private confirms), the closed-phase F1 bias, the hard-case suite and the
+probe tally against the probes' thresholds (`voice_bench/eval/probes/thresholds.json`). The spec is a JSON file that
+names the models, checkpoints and directories; the module's docstring gives its format and the commands. The rule is
+the one voice-analyser's M3 was accepted under (D-163). Version 1.0's test is that it reproduces that decision's
+reports to their printed decimals.
+
 ## Install and test
 
     git submodule update --init      # TVLP baseline (voice-dataset-labeler)
