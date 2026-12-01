@@ -54,6 +54,13 @@ differed: a bootstrap bound printed -2.27 against -2.26 (voice-analyser's D-164,
 
 torch is not a dependency of the package: install it from the index that suits your machine.
 
+To work on voice-analyser-synth from a local clone as well, install it after the bench. The bench pins the synth to its
+git tag, and pip won't accept a local copy in its place in the same command (`pip install -e ../voice-analyser-synth -e .`
+fails with ResolutionImpossible). Installed afterwards, the editable copy replaces the tagged one:
+
+    pip install -e ".[dev,baselines,probes]"
+    pip install -e ../voice-analyser-synth
+
 ## Licence
 
 MIT (`LICENSE`). The corpora keep their own licences.
