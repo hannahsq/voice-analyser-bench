@@ -9,8 +9,8 @@ the reference's voiced frames, against the clean file.
 Conditions are deterministic (each draws from a generator seeded by the file and the condition) and cached as int16
 under data/probes/channel_v1/, so every model hears the same audio. Gold audio is only evaluated here, on dev speakers.
 
-    python -m voice_bench.eval.probes.channel render
-    python -m voice_bench.eval.probes.channel score <ckpt> [...]   ($VA_DEVICE=cuda)
+    python -m voice_analyser_bench.eval.probes.channel render
+    python -m voice_analyser_bench.eval.probes.channel score <ckpt> [...]   ($VA_DEVICE=cuda)
 """
 
 from __future__ import annotations
@@ -25,8 +25,8 @@ import numpy as np
 from scipy.signal import butter, fftconvolve, sosfilt, sosfiltfilt
 
 from ...data.manifest import read_manifest
-from vocal_synth.synth import channel as ch
-from vocal_synth.synth import codecs
+from voice_analyser_synth.synth import channel as ch
+from voice_analyser_synth.synth import codecs
 from ..datasets import load_audio, registry
 from ..tiers import filter_rows
 from . import measures as M

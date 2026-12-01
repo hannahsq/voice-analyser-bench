@@ -8,7 +8,7 @@ context use within one speaker is legitimate, so the leakage is the cross-speake
 one, by distance from the join. The joined signal is k * HOP + 1 samples long, so frame i maps to reversed frame k - i.
 Clips: probe 1's cached originals (Zeroth-Korean val, numeric speaker ids).
 
-    python -m voice_bench.eval.probes.reversal <ckpt> [...]   ($VA_DEVICE=cuda)
+    python -m voice_analyser_bench.eval.probes.reversal <ckpt> [...]   ($VA_DEVICE=cuda)
 """
 
 from __future__ import annotations

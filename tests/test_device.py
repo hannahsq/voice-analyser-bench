@@ -4,8 +4,8 @@ import pytest
 
 torch = pytest.importorskip("torch")
 
-from voice_bench.config import DeviceConfig
-from voice_bench.device import rnn_guard, setup_device
+from voice_analyser_bench.config import DeviceConfig
+from voice_analyser_bench.device import rnn_guard, setup_device
 
 pytestmark = pytest.mark.gpu
 

@@ -7,9 +7,9 @@ import pytest
 import soundfile as sf
 from scipy.signal import lfilter
 
-from voice_bench.data.download import extract
-from voice_bench.eval import closed_phase as cp
-from voice_bench.eval.datasets import cmu_arctic
+from voice_analyser_bench.data.download import extract
+from voice_analyser_bench.eval import closed_phase as cp
+from voice_analyser_bench.eval.datasets import cmu_arctic
 
 FS = 16000
 POLES = ((500.0, 60.0), (1500.0, 90.0), (2500.0, 120.0), (3500.0, 150.0))
@@ -121,7 +121,7 @@ def test_extract_include_filter_on_tar_bz2(tmp_path):
 def test_invariance_probe_with_an_oracle():
     """A predictor returning the true F1 has zero slope and zero error; one that adds 20 Hz per octave of f0
     shows that slope."""
-    from voice_bench.eval import invariance as inv
+    from voice_analyser_bench.eval import invariance as inv
 
     clips = inv.probe_clips(vowels=("A",), lengths=(15.5,), f0s=(100.0, 200.0, 400.0), seconds=0.8)
     truth = {id(c.audio): c for c in clips}

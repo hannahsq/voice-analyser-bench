@@ -106,7 +106,7 @@ def _val_ids(n_clips: int, val_frac: float = 0.02) -> np.ndarray:
 
 def gate_items(real_bands: list[int]) -> list[tuple[str, str, str, np.ndarray, np.ndarray]]:
     """(key, group, sex '?', audio, label formants) for clean train_v2 validation clips matched to real_bands' counts"""
-    from vocal_synth.synth.sampler import SynthConfig, generate
+    from voice_analyser_synth.synth.sampler import SynthConfig, generate
 
     idx = json.loads(Path("data/synth/train_v2/index.json").read_text())
     cfg_d = dict(idx["synth_config"])

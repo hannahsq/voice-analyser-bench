@@ -6,8 +6,8 @@ plausible speaker). The resampling starts from the stored file, so PTDB-TUG (48 
 both directions and its reference f0 scales exactly; Hillenbrand (16 kHz) is scaled up only (r > 1), and its formant
 references scale exactly. Files: probe 3's (Hillenbrand dev, every file; PTDB-TUG dev, 20 per speaker).
 
-    python -m voice_bench.eval.probes.scale render
-    python -m voice_bench.eval.probes.scale score <ckpt> [...]   ($VA_DEVICE=cuda)
+    python -m voice_analyser_bench.eval.probes.scale render
+    python -m voice_analyser_bench.eval.probes.scale score <ckpt> [...]   ($VA_DEVICE=cuda)
 """
 
 from __future__ import annotations

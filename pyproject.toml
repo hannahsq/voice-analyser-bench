@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "voice-bench"
+name = "voice-analyser-bench"
 dynamic = ["version"]
 description = "Evaluation suite for voice analysers: gold-set loaders and tiers, metrics, closed-phase references, invariance probes, baselines, milestone acceptance"
 readme = "README.md"
@@ -14,7 +14,7 @@ dependencies = [
     "scipy>=1.11",
     "pyyaml>=6",
     "soundfile>=0.12",
-    "vocal-synth @ git+https://github.com/hannahsq/vocal-synth@v1.0.0rc1",  # probe stimuli, resynthesis, the hard suite
+    "voice-analyser-synth @ git+https://github.com/hannahsq/voice-analyser-synth@v1.0.0rc1",  # probe stimuli, resynthesis, the hard suite
 ]
 
 [project.optional-dependencies]
@@ -24,14 +24,14 @@ probes = ["pyworld>=0.3.5"]  # the WORLD probe
 # torch is not listed: the model adapter brings it, from whichever index suits the machine (ROCm, CUDA, CPU)
 
 [tool.setuptools.dynamic]
-version = {attr = "voice_bench.__version__"}
+version = {attr = "voice_analyser_bench.__version__"}
 
 [tool.setuptools.packages.find]
-include = ["voice_bench*"]
+include = ["voice_analyser_bench*"]
 
 [tool.setuptools.package-data]
-"voice_bench.eval" = ["tiers.json"]
-"voice_bench.eval.probes" = ["thresholds.json"]  # D-126's thresholds, read by the acceptance scorer
+"voice_analyser_bench.eval" = ["tiers.json"]
+"voice_analyser_bench.eval.probes" = ["thresholds.json"]  # D-126's thresholds, read by the acceptance scorer
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

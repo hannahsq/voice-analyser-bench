@@ -1,6 +1,6 @@
 import numpy as np
 
-from voice_bench.eval.probes import measures as M
+from voice_analyser_bench.eval.probes import measures as M
 
 
 def test_item_slopes_recovers_known_slopes():

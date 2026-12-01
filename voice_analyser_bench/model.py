@@ -1,4 +1,4 @@
-"""The model adapter (D-164): voice-bench scores a model through two functions it does not own.
+"""The model adapter (D-164): voice-analyser-bench scores a model through two functions it does not own.
 
 An adapter is a module with
 
@@ -16,7 +16,7 @@ Optional attributes (D-164 amendment 1; they keep the gold sets' cache keys and 
     version_tag() -> str                 appended to the checkpoint hash in cache keys (e.g. a precision tag)
     describe(checkpoint, step, version) -> str   a baseline description for reports
 
-The adapter is named by the environment variable VOICE_BENCH_ADAPTER (a module path), so worker processes inherit it.
+The adapter is named by the environment variable VOICE_ANALYSER_BENCH_ADAPTER (a module path), so worker processes inherit it.
 voice-analyser sets it to its own adapter, `vocal_analysis.bench_adapter`, when imported.
 """
 
@@ -25,14 +25,14 @@ from __future__ import annotations
 import importlib
 import os
 
-ENV = "VOICE_BENCH_ADAPTER"
+ENV = "VOICE_ANALYSER_BENCH_ADAPTER"
 
 
 def adapter():
     name = os.environ.get(ENV)
     if not name:
         raise RuntimeError(f"no model adapter: set {ENV} to a module with load(checkpoint, device) and "
-                           "analyse(model, audio, device, ...) (see voice_bench/model.py)")
+                           "analyse(model, audio, device, ...) (see voice_analyser_bench/model.py)")
     return importlib.import_module(name)
 
 

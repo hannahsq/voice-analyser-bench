@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from voice_bench.eval import metrics as M
+from voice_analyser_bench.eval import metrics as M
 
 nan = np.nan
 

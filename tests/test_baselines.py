@@ -32,7 +32,7 @@ def resonator_vowel(f0, formants, bws, seconds=0.5):
 @pytest.mark.parametrize("name", ["pesto", "crepe", "praat_ac"])
 def test_f0_baseline_step_timing(name):
     pytest.importorskip("parselmouth" if name.startswith("praat") else "torch")
-    from voice_bench.baselines.f0 import F0_BASELINES
+    from voice_analyser_bench.baselines.f0 import F0_BASELINES
 
     # A fifth, not an octave: after an octave step the old period still fits, which delays
     # autocorrelation trackers for reasons unrelated to timestamps.
@@ -51,7 +51,7 @@ def test_f0_baseline_step_timing(name):
 
 @pytest.mark.parametrize("name", ["praat_default", "praat_sweep", "praat_fasttrack", "tvlp"])
 def test_formant_baseline_on_resonator_vowel(name):
-    from voice_bench.baselines.formants import FORMANT_BASELINES
+    from voice_analyser_bench.baselines.formants import FORMANT_BASELINES
 
     true = np.array([700.0, 1200.0, 2600.0, 3500.0])
     x = resonator_vowel(120.0, true, [80, 90, 120, 150])
@@ -62,7 +62,7 @@ def test_formant_baseline_on_resonator_vowel(name):
 
 
 def test_align_nearest_within_tolerance():
-    from voice_bench.eval.report import _align
+    from voice_analyser_bench.eval.report import _align
 
     est_t = np.arange(0, 1.0, 0.01)
     (out,) = _align(np.array([-0.1, 0.0, 0.014, 0.016, 0.994, 1.2]), est_t, est_t * 100, max_dt=0.005)

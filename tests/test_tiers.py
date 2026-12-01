@@ -1,7 +1,7 @@
 """Evaluation tiers (decisions D-024): fixed, speaker-disjoint, balanced, and enforced by the filter."""
 
-from voice_bench.data.manifest import ManifestRow
-from voice_bench.eval import tiers
+from voice_analyser_bench.data.manifest import ManifestRow
+from voice_analyser_bench.eval import tiers
 
 
 def _rows(ids, split="gold"):
@@ -49,8 +49,8 @@ def test_suite_report_reads_only_the_named_tiers(tmp_path, capsys):
     None) keeps every speaker and its old cache names."""
     from pathlib import Path
 
-    from voice_bench.data.manifest import write_manifest
-    from voice_bench.eval import report
+    from voice_analyser_bench.data.manifest import write_manifest
+    from voice_analyser_bench.eval import report
 
     t = tiers.load()
     dev = next(s for s in sorted(t) if s.startswith("hillenbrand:") and t[s] == "dev")

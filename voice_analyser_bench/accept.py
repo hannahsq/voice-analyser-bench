@@ -4,17 +4,17 @@ semi-private confirming), the synthetic hard-case suite and the probe tally. Gen
 are D-163's, with the names taken from a spec file. The dropped-formant report is not part of the bench (D-164
 amendment 1).
 
-    python -m voice_bench.accept SPEC gold TIER      -> <cache>/: gold-set predictions (Hillenbrand, PTDB-TUG, MIR-1K, MDB)
-    python -m voice_bench.accept SPEC suite          -> <cache>/suite_<model>.json
-    python -m voice_bench.accept SPEC closed-phase   -> <cache>/closed_phase.npz: each model's F1-F3 at the reference frames
-    python -m voice_bench.accept SPEC report TIER    -> <out>/gold_<tier>.{txt,json}
-    python -m voice_bench.accept SPEC reading        -> <out>/reading.{txt,json}
-    python -m voice_bench.accept SPEC reported       -> <out>/reported.{txt,json} (deciding nothing)
+    python -m voice_analyser_bench.accept SPEC gold TIER      -> <cache>/: gold-set predictions (Hillenbrand, PTDB-TUG, MIR-1K, MDB)
+    python -m voice_analyser_bench.accept SPEC suite          -> <cache>/suite_<model>.json
+    python -m voice_analyser_bench.accept SPEC closed-phase   -> <cache>/closed_phase.npz: each model's F1-F3 at the reference frames
+    python -m voice_analyser_bench.accept SPEC report TIER    -> <out>/gold_<tier>.{txt,json}
+    python -m voice_analyser_bench.accept SPEC reading        -> <out>/reading.{txt,json}
+    python -m voice_analyser_bench.accept SPEC reported       -> <out>/reported.{txt,json} (deciding nothing)
 
 TIER is dev or semi; semi is a logged use (each one recorded in the decision log of whoever runs it). Probe scores
-are read from <probes>/<probe>/<model>.json, written by the probe modules (`voice_bench.eval.probes.run score`, and
-`channel`, `scale`, `reversal`). Models are loaded through the adapter (`voice_bench.model`); the device comes from
-$VA_DEVICE through `voice_bench.device`.
+are read from <probes>/<probe>/<model>.json, written by the probe modules (`voice_analyser_bench.eval.probes.run score`, and
+`channel`, `scale`, `reversal`). Models are loaded through the adapter (`voice_analyser_bench.model`); the device comes from
+$VA_DEVICE through `voice_analyser_bench.device`.
 
 The spec is JSON; relative paths are relative to the spec file:
 
@@ -26,7 +26,7 @@ The spec is JSON; relative paths are relative to the spec file:
      "seed": 163,                        (the bootstrap's)
      "cache": "...", "out": "...", "suite": "<suite_v1 dir>", "probes": "<probe scores dir>",
      "closed_phase": {"reference": "<npz: speaker, sex, utt, t, cp>", "audio_root": "<PTDB-TUG root>"},
-     "config": ["data.root=...", "data.manifests=..."]}   (overrides of voice_bench.config, for the gold sets)
+     "config": ["data.root=...", "data.manifests=..."]}   (overrides of voice_analyser_bench.config, for the gold sets)
 
 The closed-phase reference holds PTDB-TUG frames with their closed-phase covariance LPC formants (`cp`, Hz, frames x
 3+), as voice-analyser's `scripts/analysis/ptdb_egg.py` made them (D-019; every third of its files per speaker for M3).

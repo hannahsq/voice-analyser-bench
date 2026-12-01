@@ -3,7 +3,7 @@ per f0 band (voice-analyser's `eval/teacher_eval.py` before D-164; the function 
 alias of this module there).
 
 The model is wrapped as a FormantBaseline and an F0Baseline, so it goes through the same caching, scoring and report
-code as Praat, PESTO and the rest. Models enter through the adapter (`voice_bench.model`); its optional
+code as Praat, PESTO and the rest. Models enter through the adapter (`voice_analyser_bench.model`); its optional
 DEFAULT_WINDOW, load_with_info, version_tag and describe keep cache keys and descriptions as they were before the split.
 """
 
@@ -87,7 +87,7 @@ model_baselines = teacher_baselines
 def suite_metrics(ckpt: str | Path, suite_dir: str | Path, log=print) -> dict:
     """Per hard case: DR(20 %, 200 Hz) and MAE for F1-F4 on sonorant frames, f0 RPA on voiced frames
     (None if there are none), voicing accuracy on all frames, and F1-F3 DR by f0 band (reference case)."""
-    from vocal_synth.synth.shards import ShardReader
+    from voice_analyser_synth.synth.shards import ShardReader
 
     out, pooled = {}, {"err": [], "ref": [], "f0": []}
     for case_dir in sorted(p for p in Path(suite_dir).iterdir() if (p / "index.json").exists()):

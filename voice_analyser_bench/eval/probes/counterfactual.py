@@ -24,10 +24,10 @@ from pathlib import Path
 import numpy as np
 from scipy.signal import resample_poly
 
-from vocal_synth.resynth.audio import _analysis_name, load_audio
-from vocal_synth.resynth.render import FS, HOP, ResynthConfig, _ramp_mask, cut_points, refilter, source_from_audio
-from vocal_synth.resynth.tracks import PerturbConfig, perturb
-from vocal_synth.synth import tract
+from voice_analyser_synth.resynth.audio import _analysis_name, load_audio
+from voice_analyser_synth.resynth.render import FS, HOP, ResynthConfig, _ramp_mask, cut_points, refilter, source_from_audio
+from voice_analyser_synth.resynth.tracks import PerturbConfig, perturb
+from voice_analyser_synth.synth import tract
 
 ALPHAS = (0.85, 0.92, 1.0, 1.09, 1.18)
 RATIOS = (0.84, 0.92, 1.0, 1.09, 1.19)

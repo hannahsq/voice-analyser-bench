@@ -16,8 +16,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from vocal_synth.synth import tube
-from vocal_synth.synth.voice import CTRL, FS, Trajectories, synthesize
+from voice_analyser_synth.synth import tube
+from voice_analyser_synth.synth.voice import CTRL, FS, Trajectories, synthesize
 
 VOWELS = ("i", "E", "ae", "A", "o", "u")
 LENGTHS_CM = (13.0, 15.5, 18.0)

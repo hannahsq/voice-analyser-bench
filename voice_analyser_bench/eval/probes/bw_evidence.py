@@ -6,7 +6,7 @@ B off F). Arm B splits probe 7's per-item bandwidth slopes into tertiles of the 
 log2 B on the label's and the prior's on new synthetic cascade clips, where the label is the prior times an
 independent log-uniform factor.
 
-    python -m voice_bench.eval.probes.bw_evidence <ckpt> [...]   ($VA_DEVICE=cuda)
+    python -m voice_analyser_bench.eval.probes.bw_evidence <ckpt> [...]   ($VA_DEVICE=cuda)
 """
 
 from __future__ import annotations
@@ -64,8 +64,8 @@ def synthetic(ckpt: str) -> dict:
     import torch
 
     from ...model import analyse, load_model
-    from vocal_synth.synth import tract
-    from vocal_synth.synth.sampler import SynthConfig, generate
+    from voice_analyser_synth.synth import tract
+    from voice_analyser_synth.synth.sampler import SynthConfig, generate
 
     dev = torch.device(os.environ.get("VA_DEVICE", "cpu"))
     model = load_model(ckpt, dev)

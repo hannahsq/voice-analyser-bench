@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 from scipy.signal import lfilter
 
-from voice_bench.eval import qcp
+from voice_analyser_bench.eval import qcp
 
 FS = 8000
 POLES = ((500.0, 60.0), (1500.0, 90.0), (2500.0, 120.0), (3500.0, 150.0))

@@ -1,4 +1,4 @@
-"""The acceptance scorer's plumbing (voice_bench.accept) and the adapter's optional attributes (voice_bench.model).
+"""The acceptance scorer's plumbing (voice_analyser_bench.accept) and the adapter's optional attributes (voice_analyser_bench.model).
 D-164's phase 4 checks the scoring itself against D-163's reports."""
 
 import json
@@ -7,8 +7,8 @@ import types
 
 import pytest
 
-from voice_bench import accept
-from voice_bench import model as M
+from voice_analyser_bench import accept
+from voice_analyser_bench import model as M
 
 
 def _spec(tmp_path, **kw):
@@ -71,7 +71,7 @@ def test_adapter_optional_attributes(monkeypatch):
     assert M.default_window() is None and M.version_tag() == ""
     assert M.load_with_info("x.pt", "cpu") == (("model", "x.pt"), {})
     assert "x.pt" in M.describe("x.pt", 5, "abc")
-    from voice_bench.eval.model_eval import _split_window
+    from voice_analyser_bench.eval.model_eval import _split_window
     assert _split_window("r/ck.pt") == ("r/ck.pt", None)
     assert _split_window("r/ck.pt@w200") == ("r/ck.pt", 200)
     assert _split_window("r/ck.pt@w0") == ("r/ck.pt", None)
