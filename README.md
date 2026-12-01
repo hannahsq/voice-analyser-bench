@@ -38,8 +38,13 @@ synthetic hard-case suite.
 paired speaker bootstraps (dev decides; semi-private confirms), the closed-phase F1 bias, the hard-case suite and the
 probe tally against the probes' thresholds (`voice_analyser_bench/eval/probes/thresholds.json`). The spec is a JSON file that
 names the models, checkpoints and directories; the module's docstring gives its format and the commands. The rule is
-the one voice-analyser's M3 was accepted under (D-163). Version 1.0's test is that it reproduces that decision's
-reports to their printed decimals.
+the one voice-analyser's M3 was accepted under (D-163).
+
+Version 1.0's test was that it reproduces that decision's reports. Each printed number must agree to 3 significant
+figures, or within one unit of its last printed decimal where that is coarser, and every pass and fail must be identical.
+Exact equality isn't promised, because GPU inference isn't bit-reproducible from run to run. In that gate, one number
+differed: a bootstrap bound printed -2.27 against -2.26 (voice-analyser's D-164, amendment 3). The gate ran at
+`v1.0.0rc1`; 1.0.0 differs from it only by the package's rename from voice-bench.
 
 ## Install and test
 
