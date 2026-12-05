@@ -14,7 +14,7 @@ dependencies = [
     "scipy>=1.11",
     "pyyaml>=6",
     "soundfile>=0.12",
-    "voice-analyser-synth @ git+https://github.com/hannahsq/voice-analyser-synth@v1.0.0",  # probe stimuli, resynthesis, the hard suite
+    "voice-analyser-synth @ git+https://github.com/hannahsq/voice-analyser-synth@v1.1.0",  # probe stimuli, resynthesis, the hard suite
 ]
 
 [project.optional-dependencies]

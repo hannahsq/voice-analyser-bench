@@ -2,4 +2,4 @@
 QCP references, the invariance and equivariance probe suite, classical baselines, and milestone acceptance. Split from
 voice-analyser at its `m3-accept` tag (D-164); models are scored through an adapter (`voice_analyser_bench.model`)."""
 
-__version__ = "1.0.0"
+__version__ = "1.0.1"
