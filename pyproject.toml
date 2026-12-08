@@ -21,6 +21,7 @@ dependencies = [
 dev = ["pytest>=8"]
 baselines = ["praat-parselmouth>=0.4", "torchcrepe>=0.0.24"]  # Praat formants and f0; CREPE (needs torch)
 probes = ["pyworld>=0.3.5"]  # the WORLD probe
+openglot = ["pypdf>=4"]  # OPENGLOT repository III resonances, from the sweep plots
 # torch is not listed: the model adapter brings it, from whichever index suits the machine (ROCm, CUDA, CPU)
 
 [tool.setuptools.dynamic]

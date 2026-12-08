@@ -32,6 +32,29 @@ An adapter may also set `DEFAULT_WINDOW`, `load_with_info`, `version_tag` and `d
 report descriptions (`voice_analyser_bench/model.py`). `voice_analyser_bench.eval.model_eval` scores a checkpoint on the gold sets and the
 synthetic hard-case suite.
 
+## Comparing models, closed phase, and what a model is fit for
+
+Added in 1.1 (voice-analyser's D-213), from evaluation scripts every model comparison there used:
+
+- `python -m voice_analyser_bench.eval.paired CACHE A=CKPT B=CKPT`: two models on Hillenbrand formants and PTDB-TUG
+  f0 accuracy, B minus A, with paired speaker bootstrap intervals; `read_paired` reads a report back.
+- `python -m voice_analyser_bench.eval.cp_frames build | add | report`: closed-phase reference frames on PTDB-TUG and
+  CMU ARCTIC (from the laryngograph), a model's F1-F3 at those frames, and bias tables by sex, voice and F1 range.
+- Three more probes beside D-050's (`render`, `score NAME CKPT`, `measures NAME`):
+  `eval.probes.vowelplane` (formant tracking across the whole vowel plane at 100-400 Hz f0, moving, reverberant and
+  after a change of voice), `eval.probes.length_f0` (does a tract-length reading follow pitch or the vowel?) and
+  `eval.probes.noise_gaps` (are long noise-only stretches called sonorant?).
+- `python -m voice_analyser_bench.profile MODEL`: a suitability profile. Probe and real-voice results are grouped by
+  use: tract length, formants at high f0, long or messy recordings, phone or codec audio, breathy or atypical voices.
+  It is descriptive, with no pass or fail. The probes are rendered with voice-analyser-synth, so models trained on
+  those synthesisers have a home advantage on them; the real-voice rows are the check.
+- Loaders for two evaluation-only sets, OPENGLOT (repositories II and III; the replicas' resonances from their sweep
+  plots, with the `openglot` extra) and Birkholz et al. 2019's supplementary audio; the closed-phase reference's own
+  bias on renders with known resonances (`eval.cp_reference`); inference speed (`eval.speed`).
+
+Each reproduces the voice-analyser script it came from: reports line for line, renders bit for bit, and model outputs
+to about one part in a million on the CPU.
+
 ## Milestone acceptance
 
 `python -m voice_analyser_bench.accept SPEC <command>` compares a candidate's seed mean with a baseline's: the gold sets with
