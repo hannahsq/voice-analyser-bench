@@ -119,17 +119,10 @@ def cmd_suite(S: Spec) -> None:
             p.write_text(json.dumps(suite_metrics(S.ckpt[m], S.suite, print), indent=1), encoding="utf-8")
 
 
-def _ptdb_wav(root: Path, spk: str, utt: str) -> Path:
-    return root / ("FEMALE" if spk[0] == "F" else "MALE") / "MIC" / spk / f"{utt}.wav"
-
-
 def cmd_closed_phase(S: Spec) -> None:
     """Each model's F1-F3 at the reference's frames, through the adapter at its default window (voice-analyser's
     `add_model.py` did this for D-163, its GPU path batching files of equal length; D-164 amendment 1)."""
-    import soundfile as sf
-    from scipy.signal import resample_poly
-
-    from .eval.model_eval import _analyse
+    from .eval.cp_frames import model_columns
 
     out = S.cp_path
     if out.exists():
@@ -138,23 +131,13 @@ def cmd_closed_phase(S: Spec) -> None:
         ref = np.load(S.cp_ref, allow_pickle=True)
         d = {k: np.asarray(ref[k]).astype(str) if k in ("speaker", "sex", "utt") else ref[k]
              for k in ("speaker", "sex", "utt", "t", "cp")}
-    groups: dict[tuple[str, str], list[int]] = {}
-    for i, (k, u) in enumerate(zip(d["speaker"], d["utt"])):
-        groups.setdefault((str(k), str(u)), []).append(i)
     for m in S.models:
         if m in d:
             print(f"closed phase: {m} already there", flush=True)
             continue
-        col = np.full((len(d["t"]), 3), np.nan)
-        for n, ((spk, utt), idx) in enumerate(groups.items()):
-            x, sr = sf.read(_ptdb_wav(S.cp_audio, spk, utt))
-            x16 = resample_poly(x[:, 0] if x.ndim == 2 else x, 16000, sr).astype(np.float32)
-            res = _analyse(S.ckpt[m], x16, 16000)
-            j = np.clip(np.round(d["t"][idx] / 0.010).astype(int), 0, len(res["formants"]) - 1)
-            col[idx] = res["formants"][j, :3]
-            if (n + 1) % 250 == 0:
-                print(f"  {m}: {n + 1}/{len(groups)}", flush=True)
-        d[m] = col
+        # D-213: the same code as `cp_frames add`, without the sigma and observability columns
+        d[m] = model_columns(d, S.cp_audio, S.ckpt[m], extras=False,
+                             log=lambda s, m=m: print(f"  {m}: {s.strip()}", flush=True))["F"]
         S.cache.mkdir(parents=True, exist_ok=True)
         np.savez(out, **d)
         print(f"closed phase: added {m}", flush=True)
