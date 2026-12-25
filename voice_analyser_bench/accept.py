@@ -95,9 +95,10 @@ def cmd_gold(S: Spec, tier: str) -> None:
     from .eval.model_eval import teacher_baselines
     from .eval.report import run_f0_baseline, run_formant_baseline, run_frame_labels
 
+    from .eval.tiers import unlock
+
     assert tier in ("dev", "semi")
-    if tier == "semi":
-        print(f"semi-private use: log it ({S.name})", flush=True)
+    unlock((tier,))
     cfg = load_config(None, S.config)
     log = lambda m: print(m, flush=True)  # noqa: E731
     S.cache.mkdir(parents=True, exist_ok=True)
@@ -198,6 +199,8 @@ def _ratio_stat(sums_num: dict, sums_den: np.ndarray, boot: np.ndarray, scale: f
 
 def cmd_report(S: Spec, tier: str) -> dict:
     from .eval import tiers as T
+
+    T.unlock((tier,))
     from .eval.metrics import cents_error
     from .eval.report import FORMANT_CORPUS, _cache_path, _tier_tag
 
@@ -476,7 +479,10 @@ def cmd_reported(S: Spec) -> None:
     """Reported items, deciding nothing (D-163's `reported.txt`, without its dropped-formant section): the tagged
     checkpoint alone against each baseline seed; Hillenbrand formant MAE by f0 band and frame position; the suite's F4."""
     A, B = S.A, S.B
+    from .eval.tiers import unlock
+
     tiers = [t for t in ("dev", "semi") if (S.out / f"gold_{t}.json").exists()]
+    unlock(tiers)
     lines = [f"{S.name}, reported items (deciding nothing): {S.cand_short} = " + " + ".join(A) + f"; {S.base_short} = "
              + " + ".join(B), ""]
     res: dict = {}

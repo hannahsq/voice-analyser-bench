@@ -3,7 +3,8 @@
 An evaluation suite for voice analysers that estimate f0, voicing, and formants F1-F4 with bandwidths. It covers:
 - **Gold sets and tiers**: loaders for Hillenbrand, PTDB-TUG, MIR-1K, MDB-stem-synth, CMU ARCTIC and others, with a
   fixed speaker split into tiers. *dev* decides, *semi-private* confirms (each use logged), and the *lockbox* opens only
-  at milestone acceptance (`voice_analyser_bench/eval/tiers.json`, fixed once written).
+  at milestone acceptance (`voice_analyser_bench/eval/tiers.json`, fixed once written). The code enforces this: see
+  [Tiers beyond dev](#tiers-beyond-dev).
 - **Metrics**: detection rate within tolerance, MAE and raw pitch accuracy, with paired speaker bootstraps.
 - **References**: closed-phase formant references from EGG, and QCP.
 - **Probes**: an invariance and equivariance probe suite. It resynthesises clips with one factor changed (f0, tract
@@ -20,6 +21,19 @@ split refer to that decision log (D-xxx). Synthesis comes from
 The repository holds code and manifests only. Each corpus is fetched from its original source (`voice_analyser_bench.data.download`)
 into a data root you choose (`configs/default.yaml`, `data.root`), under that corpus's own licence. Several gold sets are
 for research use only.
+
+## Tiers beyond dev
+
+Everything that selects gold speakers goes through `voice_analyser_bench.eval.tiers.unlock`. dev is always open. To read
+semi-private speakers, log the use first, then name its entry:
+
+    VA_TIER_USE=D-123 va eval teacher <checkpoint> --tiers semi
+
+The log is a file of JSON lines, `docs/decisions.jsonl` under the working directory or `VA_TIER_LOG`. A use is a line with
+`{"entry_id": "D-123", "tier": "semi-private", "reason": "..."}`; other lines are ignored. The lockbox needs a `"lockbox"` line
+whose reason names the milestone (`M4`). Speakers marked `reserve` or `excluded` are always refused. For a set without a
+manifest, choose speakers with `tiers.pick(corpus, ids)`. This prevents accidents. It can't stop someone who opens the files
+themselves.
 
 ## Scoring a model
 
