@@ -6,6 +6,8 @@
 - lockbox: opened only at milestone acceptance, with the rule set beforehand; each opening is logged.
 - reserve / excluded (OFF_TIERS): in the file, never allowed by `filter_rows`.
 
+The lock (`unlock`): anything beyond dev needs a use that is already logged, and the lockbox a milestone too.
+
 Gold sets used before 2026-10-11 are split 60 / 40 (dev / semi) by speaker, balanced within groups (Hillenbrand:
 men, women, boys, girls; PTDB-TUG: women, men). Corpora too small to split by speaker, or used as analysis tools
 (ARCTIC, OPENGLOT, Birkholz 2019), are dev only. Sets not yet looked at go to the lockbox, or are split semi / lockbox
@@ -16,7 +18,9 @@ never changes silently.
 from __future__ import annotations
 
 import json
+import os
 import random
+import re
 from collections import defaultdict
 from pathlib import Path
 from typing import Iterable
@@ -28,6 +32,9 @@ TIERS = ("dev", "semi", "lockbox")
 # decision (training or evaluation) without a re-draw; "excluded", out of every tier (Saarbruecken's under-18s)
 OFF_TIERS = ("reserve", "excluded")
 TIER_FILE = Path(__file__).with_name("tiers.json")
+USE_ENV, LOG_ENV, DEFAULT_LOG = "VA_TIER_USE", "VA_TIER_LOG", "docs/decisions.jsonl"
+LOGGED_AS = {"semi-private": "semi"}  # the log's name for a tier -> ours
+MILESTONE = re.compile(r"\bM\d+\b")
 DEV_FRAC = 0.6
 SEED = 20261011
 DEV_ONLY = ("cmu_arctic", "openglot", "birkholz2019")  # too few speakers to split, or analysis tools
@@ -105,12 +112,66 @@ def tier_of(speaker_id: str, tiers: dict[str, str] | None = None) -> str:
     raise KeyError(f"{speaker_id}: no tier assigned; run `va tiers` and commit tiers.json")
 
 
-def filter_rows(rows: Iterable[ManifestRow], allowed: Iterable[str] = ("dev",), tiers: dict[str, str] | None = None) -> list[ManifestRow]:
-    """Gold rows whose speaker is in an allowed tier; non-gold rows (training pools) pass unchanged."""
+
+class TierLocked(PermissionError):
+    """Speakers outside dev were asked for without a logged use."""
+
+
+def logged_uses(log: str | Path | None = None) -> list[tuple[str, str, str]]:
+    """(entry id, tier, reason) of every logged tier use: the JSON lines of `log` (default: $VA_TIER_LOG, else
+    docs/decisions.jsonl under the working directory) that have an "entry_id" and a "tier". No file: none."""
+    path = Path(log or os.environ.get(LOG_ENV) or DEFAULT_LOG)
+    if not path.is_file():
+        return []
+    out = []
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            if '"tier"' not in line:
+                continue
+            d = json.loads(line)
+            if d.get("entry_id") and d.get("tier"):
+                out.append((str(d["entry_id"]), LOGGED_AS.get(d["tier"], d["tier"]), str(d.get("reason") or "")))
+    return out
+
+
+def unlock(allowed: Iterable[str], use: str | None = None, log: str | Path | None = None) -> set[str]:
+    """The tiers in `allowed`, if they may be read; raises otherwise. Everything that selects gold speakers goes through here.
+
+    dev is always open. Semi-private needs a logged use: `use` (default $VA_TIER_USE) names a decision entry with a
+    semi-private use in the log. The lockbox needs the same with a lockbox use, whose reason names the milestone (M4, say).
+    Reserved and excluded speakers can't be asked for. It prevents accidents; it can't stop someone opening the files."""
     allowed = set(allowed)
+    if allowed & set(OFF_TIERS):
+        raise TierLocked(f"{sorted(allowed & set(OFF_TIERS))}: never read by any evaluation")
     unknown = allowed - set(TIERS)
     if unknown:
         raise ValueError(f"unknown tiers {sorted(unknown)}; expected some of {TIERS}")
+    use = use or os.environ.get(USE_ENV)
+    for tier in sorted(allowed - {"dev"}):
+        if not use:
+            raise TierLocked(f"{tier}: log the use first (which entry, why), then name that entry in {USE_ENV}")
+        why = [r for e, t, r in logged_uses(log) if e == use and t == tier]
+        if not why:
+            raise TierLocked(f"{tier}: {use} has no logged {tier} use in {log or os.environ.get(LOG_ENV) or DEFAULT_LOG}")
+        if tier == "lockbox" and not any(MILESTONE.search(r) for r in why):
+            raise TierLocked(f"lockbox: {use}'s logged reason names no milestone (M4, say); it opens only at milestone acceptance")
+    return allowed
+
+
+def pick(corpus: str, ids: Iterable[str], allowed: Iterable[str] = ("dev",), tiers: dict[str, str] | None = None,
+         use: str | None = None) -> list[str]:
+    """The ids of `corpus`'s speakers in an allowed tier, in order: for sets without a manifest (MRI folders, archives).
+    An id with no tier is an error."""
+    allowed = unlock(allowed, use)
+    tiers = load() if tiers is None else tiers
+    return [i for i in ids if tier_of(f"{corpus}:{i}", tiers) in allowed]
+
+
+def filter_rows(rows: Iterable[ManifestRow], allowed: Iterable[str] = ("dev",), tiers: dict[str, str] | None = None,
+                use: str | None = None) -> list[ManifestRow]:
+    """Gold rows whose speaker is in an allowed tier; non-gold rows (training pools) pass unchanged. Tiers beyond dev need
+    a logged use (`unlock`)."""
+    allowed = unlock(allowed, use)
     tiers = load() if tiers is None else tiers
     return [r for r in rows if r.split != "gold" or tier_of(r.speaker_id, tiers) in allowed]
 

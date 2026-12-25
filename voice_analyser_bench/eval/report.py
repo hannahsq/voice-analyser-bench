@@ -45,12 +45,19 @@ def _key(key: dict, tiers: tuple[str, ...] | None) -> dict:
 
 
 def _rows(mpath: Path, tiers: tuple[str, ...] | None) -> list:
-    """The manifest's rows; with `tiers`, only gold speakers in those tiers (D-024). None = every speaker, as the
-    analysis scripts use it (they apply VA_TIERS themselves)."""
+    """The manifest's rows; with `tiers`, only gold speakers in those tiers (D-024). None = every dev and semi-private
+    speaker, as the analysis scripts use it (they apply VA_TIERS themselves); a manifest holding any other gold speaker
+    is refused."""
+    from .tiers import TierLocked, filter_rows, load, tier_of
+
     rows = read_manifest(mpath)
     if tiers is None:
+        t = load()
+        held = {r.speaker_id for r in rows if r.split == "gold"}
+        held = sorted(s for s in held if tier_of(s, t) not in ("dev", "semi"))
+        if held:
+            raise TierLocked(f"{mpath}: {len(held)} speakers are neither dev nor semi-private; name the tiers")
         return rows
-    from .tiers import filter_rows
 
     return filter_rows(rows, tiers)
 
@@ -538,6 +545,9 @@ def build_report(cfg: Config, out_path: Path, only: list[str] | None, force: boo
     """
     from ..baselines import F0_BASELINES, FORMANT_BASELINES
     from ..device import setup_device
+    from .tiers import unlock
+
+    unlock(tiers)  # before any cached reading is used
 
     setup_device(cfg.device)
     cache_dir = Path("runs") / "baselines"
