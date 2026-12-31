@@ -187,6 +187,19 @@ def _per_speaker(spk: np.ndarray, vals: dict[str, np.ndarray], mask: np.ndarray)
     return sp, {k: np.bincount(idx, weights=v[mask].astype(float), minlength=len(sp)) for k, v in vals.items()}
 
 
+def _mean_error(spk: np.ndarray, err: dict[str, np.ndarray], mask: np.ndarray, rng) -> tuple[dict, dict]:
+    """Mean error per model as [point, resamples], over the frames of `mask` where every model gives a value, and the
+    share of `mask` each model gives a value for. A missing value is never scored as an error of 0: it drops the frame
+    for all models, so they stay paired, and shows in the share (and in the detection rates, which count it as a miss)."""
+    found = {m: np.isfinite(e) for m, e in err.items()}
+    both = mask & np.logical_and.reduce(list(found.values()))
+    if not both.any():
+        raise ValueError("no frame where every model gives a value")
+    sp, sums = _per_speaker(spk, {**{m: np.where(both, e, 0.0) for m, e in err.items()}, "n": np.ones(len(spk))}, both)
+    stat = _ratio_stat({m: sums[m] for m in err}, sums["n"], _boot_idx(len(sp), rng))
+    return stat, {m: float(f[mask].mean()) for m, f in found.items()}
+
+
 def _ratio_stat(sums_num: dict, sums_den: np.ndarray, boot: np.ndarray, scale: float = 1.0) -> dict[str, np.ndarray]:
     """[point, resamples] of sum(num) / sum(den) * scale per model."""
     out = {}
@@ -224,11 +237,9 @@ def cmd_report(S: Spec, tier: str) -> dict:
         ok = np.isfinite(ref[:, k])
         err = {m: np.abs(H[m]["est"][:, k] - ref[:, k]) for m in models}
         hit = {m: (err[m] <= 0.2 * ref[:, k]) & (err[m] <= 200) for m in models}
-        sp, sums = _per_speaker(spk, {**{m: np.nan_to_num(err[m]) for m in models}, "n": np.ones(len(spk))}, ok)
-        boot = _boot_idx(len(sp), rng)
-        mae = _ratio_stat({m: sums[m] for m in models}, sums["n"], boot)
+        mae, found = _mean_error(spk, err, ok, rng)
         hil[f"F{k + 1} MAE"] = {**_summ(_contrast(S, mae)), **{m: float(mae[m][0]) for m in models},
-                                "spread_candidate": _spread(S, mae)}
+                                "spread_candidate": _spread(S, mae), "found": found}
         if k < 3:
             for g in GROUPS:
                 mk = ok & (grp == g)
@@ -240,9 +251,7 @@ def cmd_report(S: Spec, tier: str) -> dict:
         if k == 0:  # reported: women's and children's F1 MAE
             for name, gs in (("women", ("women",)), ("children", ("boys", "girls"))):
                 mk = ok & np.isin(grp, gs)
-                sp, sums = _per_speaker(spk, {**{m: np.nan_to_num(err[m]) for m in models}, "n": np.ones(len(spk))}, mk)
-                boot = _boot_idx(len(sp), rng)
-                mae = _ratio_stat({m: sums[m] for m in models}, sums["n"], boot)
+                mae, _ = _mean_error(spk, err, mk, rng)
                 hil[f"F1 MAE {name} (reported)"] = {**_summ(_contrast(S, mae)), **{m: float(mae[m][0]) for m in models}}
     res["hillenbrand"] = hil
 
@@ -331,6 +340,9 @@ def cmd_report(S: Spec, tier: str) -> dict:
 
     lines.append(f"Hillenbrand ({len(np.unique(spk))} speakers): MAE in Hz, DR in points")
     lines += [row(k, v, "Hz" if "MAE" in k else "pt") for k, v in hil.items()]
+    lines += [f"  {k}: frames without a value left out for every model; given by "
+              + ", ".join(f"{m} {100 * f:.1f} %" for m, f in v["found"].items())
+              for k, v in hil.items() if min(v.get("found", {"": 1.0}).values()) < 1]
     lines += ["", "f0 and voicing (points)"] + [row(k, v, "pt") for k, v in f0res.items()]
     lines += ["", "PTDB-TUG closed phase (every third file), |median F1 bias| in Hz"]
     lines += [row(k, v, f"Hz, {v['n_speakers']} speakers") for k, v in cpres.items()]

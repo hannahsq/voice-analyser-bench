@@ -5,6 +5,7 @@ import json
 import sys
 import types
 
+import numpy as np
 import pytest
 
 from voice_analyser_bench import accept
@@ -96,3 +97,26 @@ def test_missing_adapter_is_an_error(monkeypatch):
 def test_thresholds_ship_with_the_package():
     th = json.loads(accept.THRESHOLDS.read_text(encoding="utf-8"))
     assert set(th["probes"]) >= {"channel", "reversal", "bandwidth", "valley"}
+
+
+def test_a_missing_formant_is_not_a_perfect_one():
+    """A frame one model gives no value for used to count as an error of 0 for it, which rewarded dropping hard frames."""
+    spk = np.repeat(["a", "b"], 4)
+    full = np.array([10.0, 20, 30, 40, 10, 20, 30, 40])
+    drops = full.copy()
+    drops[[3, 7]] = np.nan  # leaves out its worst frames
+    stat, found = accept._mean_error(spk, {"full": full, "drops": drops}, np.ones(8, bool), np.random.default_rng(0))
+    assert stat["full"][0] == stat["drops"][0] == 20  # the same six frames for both
+    assert found == {"full": 1.0, "drops": 0.75}
+    with pytest.raises(ValueError, match="no frame"):
+        accept._mean_error(spk, {"full": full, "none": np.full(8, np.nan)}, np.ones(8, bool), np.random.default_rng(0))
+
+
+def test_mean_error_is_unchanged_when_nothing_is_missing():
+    rng = np.random.default_rng(3)
+    spk, e = np.repeat(np.arange(5).astype(str), 10), {m: rng.random(50) for m in "xy"}
+    mask = rng.random(50) < 0.8
+    stat, found = accept._mean_error(spk, e, mask, np.random.default_rng(7))
+    sp, sums = accept._per_speaker(spk, {**e, "n": np.ones(50)}, mask)
+    old = accept._ratio_stat({m: sums[m] for m in e}, sums["n"], accept._boot_idx(len(sp), np.random.default_rng(7)))
+    assert all(np.array_equal(stat[m], old[m]) for m in e) and set(found.values()) == {1.0}
