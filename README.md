@@ -35,6 +35,20 @@ whose reason names the milestone (`M4`). Speakers marked `reserve` or `excluded`
 manifest, choose speakers with `tiers.pick(corpus, ids)`. This prevents accidents. It can't stop someone who opens the files
 themselves.
 
+## How many speakers are there?
+
+Before planning a test, ask whether there are enough people for it:
+
+    python -m voice_analyser_bench.eval.speakers                                            # everyone, by corpus and tier
+    python -m voice_analyser_bench.eval.speakers --who women --recording "read sentences" --need 4
+    python -m voice_analyser_bench.eval.speakers --who women --recording "read sentences" --effect 5 --speaker-sd 8 --seed-sd 4 --seeds 3
+
+Filters are corpus, who (women, men, girls, boys), age band, kind of voice, kind of recording and reference; `--by` splits the
+table another way. "Held" counts people with a recording we have. `--effect` gives the chance that the people there are would
+show a difference of that size. The command also says how often each corpus's speakers beyond dev have been read. It reads
+`speaker_counts.json`, which holds numbers of people and no ids, and stops if that disagrees with the tiers; the module's
+docstring says how to remake it. Earlier uses come from `use_history.json`, which never unlocks anything.
+
 ## Scoring a model
 
 Models are scored through an adapter: a module with `load(checkpoint, device)` and `analyse(model, audio, device, ...)`

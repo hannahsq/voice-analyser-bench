@@ -30,7 +30,7 @@ version = {attr = "voice_analyser_bench.__version__"}
 include = ["voice_analyser_bench*"]
 
 [tool.setuptools.package-data]
-"voice_analyser_bench.eval" = ["tiers.json"]
+"voice_analyser_bench.eval" = ["tiers.json", "speaker_counts.json", "use_history.json"]
 "voice_analyser_bench.eval.probes" = ["thresholds.json"]  # D-126's thresholds, read by the acceptance scorer
 
 [tool.pytest.ini_options]

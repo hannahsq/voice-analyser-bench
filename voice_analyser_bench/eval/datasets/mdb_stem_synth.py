@@ -14,6 +14,7 @@ The singer is not identified, so speaker_id = artist (conservative for leakage).
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Iterable
 
 import numpy as np
 
@@ -41,23 +42,25 @@ MEDLEYDB_COMMIT = "537bb7bad0601fc58e4fff8404f71658b86ef60e"
 SINGING_INSTRUMENTS = {"male singer", "female singer", "vocalists", "choir"}
 
 
-def write_vocal_allowlist(root: str | Path, log=print) -> Path:
-    """Build vocal_stems.txt from the MedleyDB per-track metadata (instrument per stem)."""
+def _track_instruments(track: str) -> dict[str, str]:
+    """Stem -> instrument, from MedleyDB's metadata for one track."""
     import urllib.request
 
     import yaml
 
+    with urllib.request.urlopen(METADATA_URL.format(commit=MEDLEYDB_COMMIT, track=track), timeout=60) as resp:
+        meta = yaml.safe_load(resp.read())
+    return {Path(s["filename"]).stem + ".RESYN": s.get("instrument", "") for s in (meta.get("stems") or {}).values()}
+
+
+def write_vocal_allowlist(root: str | Path, log=print) -> Path:
+    """Build vocal_stems.txt from the MedleyDB per-track metadata (instrument per stem)."""
     root = Path(root)
     stems = sorted(_stem(w) for w in (root / "audio_stems").glob("*.wav") if not w.name.startswith("._"))
     tracks = sorted({s.split("_STEM_")[0] for s in stems})
     keep, instruments = [], {}
     for track in tracks:
-        url = METADATA_URL.format(commit=MEDLEYDB_COMMIT, track=track)
-        with urllib.request.urlopen(url, timeout=60) as resp:
-            meta = yaml.safe_load(resp.read())
-        for s in (meta.get("stems") or {}).values():
-            stem = Path(s["filename"]).stem + ".RESYN"
-            instruments[stem] = s.get("instrument", "")
+        instruments.update(_track_instruments(track))
     for stem in stems:
         inst = instruments.get(stem)
         if inst is None:
@@ -67,6 +70,29 @@ def write_vocal_allowlist(root: str | Path, log=print) -> Path:
     out = root / VOCAL_LIST
     out.write_text("".join(f"{s}\n" for s in keep), encoding="utf-8")
     log(f"[{CORPUS}] {len(keep)} of {len(stems)} stems are singing voice -> {out}")
+    return out
+
+
+VOCAL_SINGERS = "vocal_singers.tsv"
+
+
+def singer_sex(instruments: Iterable[str]) -> str:
+    """F or M as MedleyDB labels an artist's singing stems; "mixed" with both, "not recorded" with neither."""
+    found = {{"female singer": "F", "male singer": "M"}.get(i) for i in instruments} - {None}
+    return found.pop() if len(found) == 1 else "mixed" if found else "not recorded"
+
+
+def write_vocal_singers(root: str | Path, tracks_of=_track_instruments) -> Path:
+    """Build vocal_singers.tsv (artist, sex) for the speaker counts. Needs vocal_stems.txt; reads no audio."""
+    root = Path(root)
+    found: dict[str, set[str]] = {}
+    stems = vocal_allowlist(root)
+    if stems is None:
+        raise FileNotFoundError(f"{root / VOCAL_LIST}: run write_vocal_allowlist first")
+    for track in sorted({s.split("_STEM_")[0] for s in stems}):
+        found.setdefault(track.split("_")[0], set()).update(i for s, i in tracks_of(track).items() if s in stems)
+    out = root / VOCAL_SINGERS
+    out.write_text("artist\tsex\n" + "".join(f"{a}\t{singer_sex(i)}\n" for a, i in sorted(found.items())), encoding="utf-8")
     return out
 
 

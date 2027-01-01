@@ -1,0 +1,16 @@
+{
+ "about": "Phase one's reads of speakers beyond dev (voice-analyser's log, D-001 to D-369). History only: it never unlocks anything.",
+ "seen_before_tiers": {
+  "until": "2026-10-11",
+  "corpora": ["hillenbrand", "ptdb_tug", "mir1k", "mdb_stem_synth"],
+  "note": "The first models were scored on every speaker. One later slip (D-024) also scored everyone; it was looked at for one seed and decided nothing."
+ },
+ "uses": [
+  {"decision": "D-024", "date": "2026-10-11", "where": "semi", "corpora": ["ptdb_tug"], "purpose": "confirmation", "what": "train_v2c: women's closed-phase F1 bias"},
+  {"decision": "D-025", "date": "2026-10-17", "where": "semi", "corpora": ["ptdb_tug", "hillenbrand"], "purpose": "confirmation", "what": "teacher v3"},
+  {"decision": "D-033", "date": "2026-10-26", "where": "semi", "corpora": ["ptdb_tug", "hillenbrand"], "purpose": "confirmation", "what": "labeller v3 with six Parakeet heads"},
+  {"decision": "D-163", "date": "2026-11-30", "where": "semi", "corpora": ["ptdb_tug", "hillenbrand", "mir1k", "mdb_stem_synth"], "purpose": "confirmation", "what": "teacher v3.1 against v2"},
+  {"decision": "D-164", "date": "2026-12-01", "where": "semi", "corpora": ["ptdb_tug", "hillenbrand", "mir1k", "mdb_stem_synth"], "purpose": "reproduction", "what": "the split-off bench rescored D-163's models"},
+  {"decision": "D-164", "date": "2026-12-01", "where": "semi", "corpora": ["ptdb_tug", "hillenbrand", "mir1k", "mdb_stem_synth"], "purpose": "reproduction", "what": "cached predictions read again after a rename"}
+ ]
+}
