@@ -11,7 +11,7 @@ amendment 1).
     python -m voice_analyser_bench.accept SPEC reading        -> <out>/reading.{txt,json}
     python -m voice_analyser_bench.accept SPEC reported       -> <out>/reported.{txt,json} (deciding nothing)
 
-TIER is dev or semi; semi is a logged use (each one recorded in the decision log of whoever runs it). Probe scores
+TIER is dev or semi; semi runs only inside an opening (`voice_analyser_bench.eval.openings run ... -- COMMAND`). Probe scores
 are read from <probes>/<probe>/<model>.json, written by the probe modules (`voice_analyser_bench.eval.probes.run score`, and
 `channel`, `scale`, `reversal`). Models are loaded through the adapter (`voice_analyser_bench.model`); the device comes from
 $VA_DEVICE through `voice_analyser_bench.device`.
@@ -35,6 +35,7 @@ The closed-phase reference holds PTDB-TUG frames with their closed-phase covaria
 from __future__ import annotations
 
 import json
+import os
 import sys
 from math import comb
 from pathlib import Path
@@ -44,6 +45,7 @@ import numpy as np
 N_BOOT = 1000
 GROUPS = ("men", "women", "boys", "girls")
 F0_SETS = ("ptdb_tug", "mir1k", "mdb_stem_synth")
+GOLD_SETS = ("hillenbrand", *F0_SETS)  # what an opening for `gold semi` and `report semi` must cover
 # D-163's tolerances
 TOL_DR, TOL_RPA, TOL_CP, TOL_SUITE = 1.0, 0.5, 5.0, 1.0
 # D-163 amendment 1: the probe tally's resolution floor per unit
@@ -98,7 +100,7 @@ def cmd_gold(S: Spec, tier: str) -> None:
     from .eval.tiers import unlock
 
     assert tier in ("dev", "semi")
-    unlock((tier,))
+    unlock((tier,), GOLD_SETS)
     cfg = load_config(None, S.config)
     log = lambda m: print(m, flush=True)  # noqa: E731
     S.cache.mkdir(parents=True, exist_ok=True)
@@ -126,12 +128,17 @@ def _ptdb_wav(root: Path, spk: str, utt: str) -> Path:
 
 def cmd_closed_phase(S: Spec) -> None:
     """Each model's F1-F3 at the reference's frames, through the adapter at its default window (voice-analyser's
-    `add_model.py` did this for D-163, its GPU path batching files of equal length; D-164 amendment 1)."""
+    `add_model.py` did this for D-163, its GPU path batching files of equal length; D-164 amendment 1).
+
+    Reads dev speakers, and semi-private ones only inside an opening that covers PTDB-TUG; the rest stay NaN until then."""
     import soundfile as sf
     from scipy.signal import resample_poly
 
+    from .eval import openings, tiers as T
     from .eval.model_eval import _analyse
 
+    allowed = T.unlock(("dev", "semi") if os.environ.get(openings.USE_ENV) else ("dev",), ("ptdb_tug",))
+    tmap = T.load()
     out = S.cp_path
     if out.exists():
         d = dict(np.load(out, allow_pickle=False))
@@ -141,20 +148,22 @@ def cmd_closed_phase(S: Spec) -> None:
              for k in ("speaker", "sex", "utt", "t", "cp")}
     groups: dict[tuple[str, str], list[int]] = {}
     for i, (k, u) in enumerate(zip(d["speaker"], d["utt"])):
-        groups.setdefault((str(k), str(u)), []).append(i)
+        if T.tier_of(str(k) if ":" in str(k) else f"ptdb_tug:{k}", tmap) in allowed:
+            groups.setdefault((str(k), str(u)), []).append(i)
     for m in S.models:
-        if m in d:
+        col = d.get(m, np.full((len(d["t"]), 3), np.nan))
+        todo = {g: idx for g, idx in groups.items() if np.isnan(col[idx]).all()}
+        if not todo:
             print(f"closed phase: {m} already there", flush=True)
             continue
-        col = np.full((len(d["t"]), 3), np.nan)
-        for n, ((spk, utt), idx) in enumerate(groups.items()):
+        for n, ((spk, utt), idx) in enumerate(todo.items()):
             x, sr = sf.read(_ptdb_wav(S.cp_audio, spk, utt))
             x16 = resample_poly(x[:, 0] if x.ndim == 2 else x, 16000, sr).astype(np.float32)
             res = _analyse(S.ckpt[m], x16, 16000)
             j = np.clip(np.round(d["t"][idx] / 0.010).astype(int), 0, len(res["formants"]) - 1)
             col[idx] = res["formants"][j, :3]
             if (n + 1) % 250 == 0:
-                print(f"  {m}: {n + 1}/{len(groups)}", flush=True)
+                print(f"  {m}: {n + 1}/{len(todo)}", flush=True)
         d[m] = col
         S.cache.mkdir(parents=True, exist_ok=True)
         np.savez(out, **d)
@@ -213,7 +222,7 @@ def _ratio_stat(sums_num: dict, sums_den: np.ndarray, boot: np.ndarray, scale: f
 def cmd_report(S: Spec, tier: str) -> dict:
     from .eval import tiers as T
 
-    T.unlock((tier,))
+    T.unlock((tier,), GOLD_SETS)
     from .eval.metrics import cents_error
     from .eval.report import FORMANT_CORPUS, _cache_path, _tier_tag
 
@@ -494,7 +503,7 @@ def cmd_reported(S: Spec) -> None:
     from .eval.tiers import unlock
 
     tiers = [t for t in ("dev", "semi") if (S.out / f"gold_{t}.json").exists()]
-    unlock(tiers)
+    unlock(tiers, ("hillenbrand",))
     lines = [f"{S.name}, reported items (deciding nothing): {S.cand_short} = " + " + ".join(A) + f"; {S.base_short} = "
              + " + ".join(B), ""]
     res: dict = {}

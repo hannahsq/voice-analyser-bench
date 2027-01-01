@@ -30,10 +30,14 @@ class GoldItem:
 
 
 def load_audio(item: GoldItem, sr: int = 16000) -> np.ndarray:
-    """Mono float32 audio at `sr`: picks meta["channel"] if set (e.g. MIR-1K voice), else averages channels."""
+    """Mono float32 audio at `sr`: picks meta["channel"] if set (e.g. MIR-1K voice), else averages channels. Refuses a
+    speaker whose tier isn't open (`tiers.guard`)."""
     import soundfile as sf
     from scipy.signal import resample_poly
 
+    from ..tiers import guard
+
+    guard(item.speaker_id)
     x, file_sr = sf.read(str(item.audio_path), dtype="float32", always_2d=True)
     ch = item.meta.get("channel")
     x = x[:, ch] if ch is not None else x.mean(axis=1)

@@ -11,8 +11,8 @@ number of people with the same corpus, tier, sex, age band and kind of voice, an
 A person is counted once, however many recordings or disorder groups they have. Two corpora could share a person without
 saying so, so totals across corpora are upper limits.
 
-Use before phase two is in `use_history.json`. It is history only: nothing that unlocks a tier reads it
-(`tiers.unlock` reads the log alone), and it uses other field names so that it can't be mistaken for one.
+Use before phase two is in `use_history.json`. It is history only: nothing that opens a tier reads it, and it uses other
+field names so that it can't be mistaken for a log. Use since then comes from the ledger of openings (`openings`).
 
 `build` remakes the counts from each corpus's own speaker list, after a change of tiers:
 
@@ -36,7 +36,7 @@ from pathlib import Path
 from typing import Iterable
 from xml.etree import ElementTree
 
-from . import tiers
+from . import openings, tiers
 
 COUNTS_FILE = Path(__file__).with_name("speaker_counts.json")
 HISTORY_FILE = Path(__file__).with_name("use_history.json")
@@ -282,7 +282,7 @@ def _count(people: int, held: int) -> str:
     return str(people) if held == people else f"{people} ({held} held)"
 
 
-def report(args: argparse.Namespace, cells: list[Cell], history: dict, live: list[tuple[str, str, str]]) -> list[str]:
+def report(args: argparse.Namespace, cells: list[Cell], history: dict, since: list[str]) -> list[str]:
     picked = choose(cells, args.corpus, args.who, args.age, args.voice, args.recording, args.reference)
     if not picked:
         return ["Nobody matches."]
@@ -304,9 +304,8 @@ def report(args: argparse.Namespace, cells: list[Cell], history: dict, live: lis
     corpora = {c.corpus for c in picked}
     lines += ["", "Used beyond dev before phase two (history, unlocks nothing):"]
     lines += [f"  {x}" for x in history_lines(corpora, history)] or ["  none recorded"]
-    beyond = [u for u in live if u[1] != "dev"]
-    if beyond:
-        lines += ["", "In the current log (it doesn't record the corpus yet, so check each):"] + [f"  {e}: {t}" for e, t, _ in beyond]
+    if since:
+        lines += ["", "Used since (from the ledger of openings):"] + [f"  {x}" for x in since]
     if len(corpora) > 1:
         lines += ["", "Totals add corpora up. Two corpora could share a person without saying so."]
     return lines
@@ -366,7 +365,8 @@ def main(argv: list[str] | None = None) -> int:
     if wrong:
         print("The counts are out of date; run `build` again:\n  " + "\n  ".join(wrong), file=sys.stderr)
         return 1
-    print("\n".join(report(args, cells, load_history(), tiers.logged_uses())))
+    picked = choose(cells, args.corpus, args.who, args.age, args.voice, args.recording, args.reference)
+    print("\n".join(report(args, cells, load_history(), openings.use_lines({c.corpus for c in picked}))))
     return 0
 
 

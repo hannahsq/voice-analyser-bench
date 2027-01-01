@@ -2,7 +2,7 @@
 
 An evaluation suite for voice analysers that estimate f0, voicing, and formants F1-F4 with bandwidths. It covers:
 - **Gold sets and tiers**: loaders for Hillenbrand, PTDB-TUG, MIR-1K, MDB-stem-synth, CMU ARCTIC and others, with a
-  fixed speaker split into tiers. *dev* decides, *semi-private* confirms (each use logged), and the *lockbox* opens only
+  fixed speaker split into tiers. *dev* decides, *semi-private* confirms (one claim at a time), and the *lockbox* opens only
   at milestone acceptance (`voice_analyser_bench/eval/tiers.json`, fixed once written). The code enforces this: see
   [Tiers beyond dev](#tiers-beyond-dev).
 - **Metrics**: detection rate within tolerance, MAE and raw pitch accuracy, with paired speaker bootstraps.
@@ -24,16 +24,27 @@ for research use only.
 
 ## Tiers beyond dev
 
-Everything that selects gold speakers goes through `voice_analyser_bench.eval.tiers.unlock`. dev is always open. To read
-semi-private speakers, log the use first, then name its entry:
+dev is always open. Semi-private and lockbox speakers are opened for one claim, named corpora and one job, and shut when the
+job ends, however it ends:
 
-    VA_TIER_USE=D-123 va eval teacher <checkpoint> --tiers semi
+    python -m voice_analyser_bench.eval.openings run --entry D-412 --tier semi --corpus ptdb_tug hillenbrand \
+        --claim "..." --dev-result "..." --approved "who said yes, and when" -- bash chain.sh
 
-The log is a file of JSON lines, `docs/decisions.jsonl` under the working directory or `VA_TIER_LOG`. A use is a line with
-`{"entry_id": "D-123", "tier": "semi-private", "reason": "..."}`; other lines are ignored. The lockbox needs a `"lockbox"` line
-whose reason names the milestone (`M4`). Speakers marked `reserve` or `excluded` are always refused. For a set without a
-manifest, choose speakers with `tiers.pick(corpus, ids)`. This prevents accidents. It can't stop someone who opens the files
-themselves.
+Add `--check` to see who would be opened and how often they have been used, without opening anything. `openings list` shows
+every opening and how often each was read.
+
+- **Before:** the entry must have a use of that tier in the decision log: a line of `docs/decisions.jsonl` (or `VA_TIER_LOG`) with
+  `{"entry_id": "D-412", "tier": "semi-private", "reason": "..."}`. For the lockbox the reason names the milestone (`M4`).
+- **The key:** only the job gets it. An entry named in the environment opens nothing, and neither does an earlier opening.
+- **Once:** an entry opens a tier for its claim once. Later openings are a `rerun` or a `reproduction`, with a reason, for the same
+  corpora or fewer.
+- **The ledger:** openings, reads and closings go to `docs/tier_openings.jsonl` (or `VA_TIER_LEDGER`); commit it with the results. Make
+  an empty one to begin with. Reading stored predictions counts as a read.
+- **Where it's checked:** `tiers.unlock`, `filter_rows` and `pick`, before stored predictions are read, and again for each recording
+  in `datasets.load_audio`. Code that opens files its own way should call `tiers.guard(speaker_id)`.
+
+Speakers marked `reserve` or `excluded` are always refused. This stops mistakes and leaves a trail. It can't stop someone who
+opens the files themselves, and it takes `--approved` at its word.
 
 ## How many speakers are there?
 

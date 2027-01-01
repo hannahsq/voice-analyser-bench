@@ -49,7 +49,9 @@ def frame_labels(root: str | Path, row: ManifestRow, item: GoldItem) -> np.ndarr
     import soundfile as sf
 
     from .. import phonation
+    from ..tiers import guard
 
+    guard(row.speaker_id)
     lar = Path(root) / row.path.replace("/MIC/", "/LAR/").replace("mic_", "lar_", 1)
     egg, sr = sf.read(lar, dtype="float64")
     if egg.ndim > 1:

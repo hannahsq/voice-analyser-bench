@@ -8,22 +8,6 @@ from voice_analyser_bench.data.manifest import ManifestRow
 from voice_analyser_bench.eval import tiers
 
 
-@pytest.fixture(autouse=True)
-def _no_use_from_outside(monkeypatch, tmp_path):
-    monkeypatch.delenv(tiers.USE_ENV, raising=False)
-    monkeypatch.setenv(tiers.LOG_ENV, str(tmp_path / "no_log.jsonl"))
-
-
-def _log(monkeypatch, tmp_path, *uses, use=None):
-    """A log with (entry, tier, reason) uses, and optionally the entry named for this run."""
-    p = tmp_path / "log.jsonl"
-    lines = [{"t": "event", "entry_id": "D-001", "tier": None}, {"t": "entry", "id": "D-001"}] + [{"t": "event", "kind": "tier_use", "entry_id": e, "tier": t, "reason": r} for e, t, r in uses]
-    p.write_text("".join(json.dumps(d) + "\n" for d in lines), encoding="utf-8")
-    monkeypatch.setenv(tiers.LOG_ENV, str(p))
-    if use:
-        monkeypatch.setenv(tiers.USE_ENV, use)
-
-
 def _rows(ids, split="gold"):
     return [ManifestRow(f"{i}.wav", i.split(":")[0], i, split, 16000, 1.0, "x") for i in ids]
 
@@ -48,8 +32,8 @@ def test_lockbox_speakers_override_their_corpus():
     assert tiers.tier_of("usc75:sub075", {"usc75:sub075": "dev"}) == "lockbox"
 
 
-def test_filter_keeps_training_rows_and_drops_other_tiers(monkeypatch, tmp_path):
-    _log(monkeypatch, tmp_path, ("D-009", "semi-private", "confirms D-008"), use="D-009")
+def test_filter_keeps_training_rows_and_drops_other_tiers(opened):
+    opened("semi", "hillenbrand")
     t = {"hillenbrand:w01": "dev", "hillenbrand:w02": "semi"}
     rows = _rows(["hillenbrand:w01", "hillenbrand:w02"]) + _rows(["vocalset:female1"], split="train")
     kept = {r.speaker_id for r in tiers.filter_rows(rows, ("dev",), t)}
@@ -65,20 +49,20 @@ def test_committed_file_covers_every_gold_speaker():
     assert sorted(t[s] for s in t if s.startswith("ptdb_tug:")).count("dev") == 12
 
 
-def test_suite_report_reads_only_the_named_tiers(tmp_path, capsys, monkeypatch):
+def test_suite_report_reads_only_the_named_tiers(tmp_path, opened):
     """`va baselines` / `va eval teacher` score dev speakers unless told otherwise; the analysis scripts' path (tiers
-    None) keeps every speaker and its old cache names."""
+    None) now means dev too; it used to return semi-private speakers with no lock."""
     from pathlib import Path
 
     from voice_analyser_bench.data.manifest import write_manifest
     from voice_analyser_bench.eval import report
 
-    _log(monkeypatch, tmp_path, ("D-009", "semi-private", "confirms D-008"), use="D-009")
+    opened("semi", "hillenbrand")
     t = tiers.load()
     dev = next(s for s in sorted(t) if s.startswith("hillenbrand:") and t[s] == "dev")
     semi = next(s for s in sorted(t) if s.startswith("hillenbrand:") and t[s] == "semi")
     m = write_manifest(_rows([dev, semi]), tmp_path / "hillenbrand.csv")
-    assert {r.speaker_id for r in report._rows(m, None)} == {dev, semi}
+    assert report._ask("hillenbrand", None) == ("dev",)
     assert {r.speaker_id for r in report._rows(m, ("dev",))} == {dev}
     assert {r.speaker_id for r in report._rows(m, ("dev", "semi"))} == {dev, semi}
     assert report._cache_path(Path("c"), "praat", "hillenbrand") == Path("c/praat__hillenbrand.npz")
@@ -109,11 +93,11 @@ def test_artspeech_tiers():
     assert {s: tiers.tier_of(s, {}) for s in ids} == want
 
 
-def test_off_tiers_never_pass_the_filter(monkeypatch, tmp_path):
+def test_off_tiers_never_pass_the_filter(opened):
     """D-095: "reserve" and "excluded" speakers are in the file but no tier selection reads them."""
-    _log(monkeypatch, tmp_path, ("D-400", "semi-private", "confirm"), ("D-400", "lockbox", "M4 acceptance"), use="D-400")
+    opened("lockbox", "saarbruecken")
     t = {"saarbruecken:1": "reserve", "saarbruecken:2": "excluded", "saarbruecken:3": "lockbox"}
-    assert {r.speaker_id for r in tiers.filter_rows(_rows(list(t)), tiers.TIERS, t)} == {"saarbruecken:3"}
+    assert {r.speaker_id for r in tiers.filter_rows(_rows(list(t)), ("dev", "lockbox"), t)} == {"saarbruecken:3"}
 
 
 SETS = {"set:a": "dev", "set:b": "semi", "set:c": "lockbox", "set:d": "reserve", "set:e": "excluded"}
@@ -122,52 +106,22 @@ SETS = {"set:a": "dev", "set:b": "semi", "set:c": "lockbox", "set:d": "reserve",
 def test_dev_needs_nothing_and_the_rest_is_locked():
     assert tiers.pick("set", "abcde", tiers=SETS) == ["a"]
     for t in ("semi", "lockbox"):
-        with pytest.raises(tiers.TierLocked, match="log the use first"):
+        with pytest.raises(tiers.TierLocked, match="shut"):
             tiers.pick("set", "abcde", (t,), SETS)
         with pytest.raises(tiers.TierLocked):
             tiers.filter_rows(_rows(SETS), ("dev", t), SETS)
 
 
-def test_a_named_use_must_be_in_the_log_for_that_tier(monkeypatch, tmp_path):
-    monkeypatch.setenv(tiers.USE_ENV, "D-009")
-    with pytest.raises(tiers.TierLocked, match="no logged semi use"):  # no log at all
-        tiers.unlock(("semi",))
-    _log(monkeypatch, tmp_path, ("D-009", "semi-private", "confirms D-008"), use="D-010")
-    with pytest.raises(tiers.TierLocked, match="D-010 has no logged semi use"):  # another entry's use
-        tiers.unlock(("semi",))
-    monkeypatch.setenv(tiers.USE_ENV, "D-009")
-    assert tiers.pick("set", "abcde", ("semi",), SETS) == ["b"]
-    with pytest.raises(tiers.TierLocked, match="no logged lockbox use"):  # a semi-private use doesn't open the lockbox
-        tiers.unlock(("semi", "lockbox"))
-
-
-def test_the_lockbox_needs_a_milestone(monkeypatch, tmp_path):
-    _log(monkeypatch, tmp_path, ("D-009", "lockbox", "just looking"), use="D-009")
-    with pytest.raises(tiers.TierLocked, match="names no milestone"):
-        tiers.unlock(("lockbox",))
-    _log(monkeypatch, tmp_path, ("D-009", "lockbox", "M4 acceptance, rule fixed in D-008"), use="D-009")
-    assert tiers.pick("set", "abcde", ("lockbox",), SETS) == ["c"]
-
-
-def test_reserved_and_excluded_speakers_are_always_refused(monkeypatch, tmp_path):
-    _log(monkeypatch, tmp_path, ("D-009", "reserve", "M4"), ("D-009", "excluded", "M4"), use="D-009")
+def test_reserved_and_excluded_speakers_are_always_refused(opened):
+    opened("semi", "hillenbrand")
     for t in tiers.OFF_TIERS:
         with pytest.raises(tiers.TierLocked, match="never read"):
-            tiers.unlock((t,))
+            tiers.unlock((t,), ("hillenbrand",))
 
 
 def test_a_speaker_without_a_tier_is_an_error():
     with pytest.raises(KeyError):
         tiers.pick("set", ["z"], tiers=SETS)
-
-
-def test_every_speaker_of_a_manifest_never_includes_the_lockbox(tmp_path):
-    from voice_analyser_bench.data.manifest import write_manifest
-    from voice_analyser_bench.eval import report
-
-    m = write_manifest(_rows(["usc75:sub001", "usc75:sub002"]), tmp_path / "usc75.csv")
-    with pytest.raises(tiers.TierLocked, match="1 speakers are neither"):
-        report._rows(m, None)
 
 
 def test_the_commands_ask_before_reading_anything(tmp_path):

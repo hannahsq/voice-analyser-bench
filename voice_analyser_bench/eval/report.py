@@ -44,22 +44,19 @@ def _key(key: dict, tiers: tuple[str, ...] | None) -> dict:
     return key if tiers is None else {**key, "tiers": sorted(tiers)}
 
 
-def _rows(mpath: Path, tiers: tuple[str, ...] | None) -> list:
-    """The manifest's rows; with `tiers`, only gold speakers in those tiers (D-024). None = every dev and semi-private
-    speaker, as the analysis scripts use it (they apply VA_TIERS themselves); a manifest holding any other gold speaker
-    is refused."""
-    from .tiers import TierLocked, filter_rows, load, tier_of
+def _rows(mpath: Path, tiers: tuple[str, ...]) -> list:
+    """The manifest's rows, with only gold speakers in those tiers (D-024)."""
+    from .tiers import filter_rows
 
-    rows = read_manifest(mpath)
-    if tiers is None:
-        t = load()
-        held = {r.speaker_id for r in rows if r.split == "gold"}
-        held = sorted(s for s in held if tier_of(s, t) not in ("dev", "semi"))
-        if held:
-            raise TierLocked(f"{mpath}: {len(held)} speakers are neither dev nor semi-private; name the tiers")
-        return rows
+    return filter_rows(read_manifest(mpath), tiers)
 
-    return filter_rows(rows, tiers)
+
+def _ask(corpus: str, tiers: tuple[str, ...] | None) -> tuple[str, ...]:
+    """The tiers to read, unlocked for this corpus before its stored predictions are looked at. None means dev: it used to mean
+    every dev and semi-private speaker, with no lock."""
+    from .tiers import unlock
+
+    return tuple(sorted(unlock(tiers or ("dev",), (corpus,))))
 
 
 def _load_cache(path: Path, key: dict) -> dict | None:
@@ -88,6 +85,7 @@ def _concat(parts: list[dict]) -> dict:
 def run_formant_baseline(b, cfg: Config, cache_dir: Path, force: bool, log: Callable,
                          tiers: tuple[str, ...] | None = None) -> dict:
     corpus = FORMANT_CORPUS
+    tiers = _ask(corpus, tiers)
     mpath = Path(cfg.data.manifests) / f"{corpus}.csv"
     key = _key({"baseline": b.name, "version": b.version, "corpus": corpus, "manifest": manifest_hash(mpath)}, tiers)
     path = _cache_path(cache_dir, b.name, corpus, tiers)
@@ -138,6 +136,7 @@ def run_f0_baseline(b, corpus: str, cfg: Config, cache_dir: Path, force: bool, l
                     tiers: tuple[str, ...] | None = None) -> dict:
     from ..baselines.f0 import HOP_S
 
+    tiers = _ask(corpus, tiers)
     mpath = Path(cfg.data.manifests) / f"{corpus}.csv"
     key = _key({"baseline": b.name, "version": b.version, "corpus": corpus, "manifest": manifest_hash(mpath)}, tiers)
     path = _cache_path(cache_dir, b.name, corpus, tiers)
@@ -187,6 +186,7 @@ def run_frame_labels(corpus: str, cfg: Config, cache_dir: Path, force: bool, log
     mod = registry()[corpus]
     if not hasattr(mod, "frame_labels"):
         return None
+    tiers = _ask(corpus, tiers)
     mpath = Path(cfg.data.manifests) / f"{corpus}.csv"
     key = _key({"labels": "frame_labels", "version": LABELS_VERSION, "corpus": corpus, "manifest": manifest_hash(mpath)}, tiers)
     path = cache_dir / f"labels__{corpus}{_tier_tag(tiers)}.npz"
@@ -547,7 +547,7 @@ def build_report(cfg: Config, out_path: Path, only: list[str] | None, force: boo
     from ..device import setup_device
     from .tiers import unlock
 
-    unlock(tiers)  # before any cached reading is used
+    unlock(tiers, (FORMANT_CORPUS, *F0_CORPORA))  # before any cached reading is used
 
     setup_device(cfg.device)
     cache_dir = Path("runs") / "baselines"

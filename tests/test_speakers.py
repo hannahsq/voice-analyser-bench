@@ -4,17 +4,11 @@ import json
 
 import pytest
 
-from voice_analyser_bench.eval import speakers, tiers
+from voice_analyser_bench.eval import openings, speakers, tiers
 from voice_analyser_bench.eval.datasets import mdb_stem_synth
 from voice_analyser_bench.eval.speakers import Cell
 
 HEAD = "AufnahmeID,AufnahmeTyp,AufnahmeDatum,Diagnose,SprecherID,Geburtsdatum,Geschlecht,Pathologien\n"
-
-
-@pytest.fixture(autouse=True)
-def _no_log_from_outside(monkeypatch, tmp_path):
-    monkeypatch.delenv(tiers.USE_ENV, raising=False)
-    monkeypatch.setenv(tiers.LOG_ENV, str(tmp_path / "no_log.jsonl"))
 
 
 def _overview(tmp_path, **rows):
@@ -104,11 +98,13 @@ def test_report_shows_history_and_off_tiers(monkeypatch, capsys):
     assert "saarbruecken, semi" not in out and "could share a person" in out
 
 
-def test_report_shows_the_current_logs_uses(monkeypatch, capsys, tmp_path):
-    log = tmp_path / "log.jsonl"
-    log.write_text(json.dumps({"entry_id": "D-500", "tier": "semi-private", "reason": "x"}) + "\n", encoding="utf-8")
-    monkeypatch.setenv(tiers.LOG_ENV, str(log))
-    assert "D-500: semi" in _run(monkeypatch, capsys)
+def test_report_shows_uses_since(monkeypatch, capsys, opened):
+    use = opened("semi", "ptdb_tug", "hillenbrand")
+    out = _run(monkeypatch, capsys)
+    assert f"OPEN NOW: {use}" in out and "ptdb_tug, semi: 1 claim checked (D-900)" not in out  # opened, but nobody read yet
+    tiers.unlock(("semi",), ("ptdb_tug",))
+    out = _run(monkeypatch, capsys)
+    assert "ptdb_tug, semi: 1 claim checked (D-900), read 1 time" in out and "hillenbrand, semi: 1 claim checked (D-900)" not in out
 
 
 def test_chance_against_simulation():
@@ -132,12 +128,15 @@ def test_effect_needs_a_spread(monkeypatch, capsys):
 
 
 def test_history_unlocks_nothing(monkeypatch):
-    """Phase one's uses must never open a tier, even if the lock is pointed straight at them."""
+    """Phase one's uses must never open a tier, even if the log and the ledger are pointed straight at them."""
     monkeypatch.setenv(tiers.LOG_ENV, str(speakers.HISTORY_FILE))
     assert tiers.logged_uses() == []
+    monkeypatch.setenv(openings.LEDGER_ENV, str(speakers.HISTORY_FILE))
+    monkeypatch.setenv(openings.KEY_ENV, "x")
     for use in {u["decision"] for u in speakers.load_history()["uses"]}:
-        with pytest.raises(tiers.TierLocked):
-            tiers.unlock(("semi",), use)
+        monkeypatch.setenv(openings.USE_ENV, use)
+        with pytest.raises((tiers.TierLocked, ValueError)):
+            tiers.unlock(("semi",), ("ptdb_tug",))
 
 
 def test_stale_counts_stop_the_command(monkeypatch, capsys):
