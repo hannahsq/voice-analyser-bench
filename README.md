@@ -11,9 +11,9 @@ An evaluation suite for voice analysers that estimate f0, voicing, and formants 
   length, voice quality, channel, timing, reversal, scale, and more) and measures what the analyser's outputs do.
 - **Baselines**: Praat (defaults, a ceiling sweep, FastTrack), TVLP, CREPE and others.
 
-It was split from [voice-analyser](https://github.com/hannahsq/voice-analyser) at its `m3-accept` tag (commit `8f8bb83`;
-decision D-164 in that repo's `docs/decisions.md`), with the history of the moved files kept. Commit messages before the
-split refer to that decision log (D-xxx). Synthesis comes from
+It was split from voice-analyser at its `m3-accept` tag (commit `8f8bb83`; decision D-164 in that repo's
+`docs/decisions.md`), with the history of the moved files kept. Commit messages before the split refer to that decision log
+(D-xxx). That repo is private since 2027-01-01. Synthesis comes from
 [voice-analyser-synth](https://github.com/hannahsq/voice-analyser-synth).
 
 ## No data here
@@ -45,6 +45,10 @@ every opening and how often each was read.
 
 Speakers marked `reserve` or `excluded` are always refused. This stops mistakes and leaves a trail. It can't stop someone who
 opens the files themselves, and it takes `--approved` at its word.
+
+**Changed in 2.0:** a logged use alone (`VA_TIER_USE`) no longer opens anything, `tiers.unlock` takes the corpora instead of
+`use=`, and a report asked for no particular tier reads dev only. Work that relies on the old lock should stay on 1.0.2, where a
+missing formant still counts as an error of 0 in the acceptance scorer.
 
 ## How many speakers are there?
 
