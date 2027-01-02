@@ -43,7 +43,8 @@ every opening and how often each was read.
 - **Where it's checked:** `tiers.unlock`, `filter_rows` and `pick`, before stored predictions are read, and again for each recording
   in `datasets.load_audio`. Code that opens files its own way should call `tiers.guard(speaker_id)`.
 
-Speakers marked `reserve` or `excluded` are always refused. This stops mistakes and leaves a trail. It can't stop someone who
+Speakers marked `reserve`, `excluded` or `fitting` are always refused. The fitting group is a few speakers kept for fitting settings on:
+`tiers.fitting_group` names them, nothing is scored on them, and they never train a model. This stops mistakes and leaves a trail. It can't stop someone who
 opens the files themselves, and it takes `--approved` at its word.
 
 **Changed in 2.0:** a logged use alone (`VA_TIER_USE`) no longer opens anything, `tiers.unlock` takes the corpora instead of

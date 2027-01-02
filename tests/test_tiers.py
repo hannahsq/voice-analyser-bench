@@ -103,6 +103,27 @@ def test_off_tiers_never_pass_the_filter(opened):
 SETS = {"set:a": "dev", "set:b": "semi", "set:c": "lockbox", "set:d": "reserve", "set:e": "excluded"}
 
 
+def test_the_fitting_group_is_for_fitting_only():
+    """D-370: no evaluation may ask for it, a recording of theirs is refused, and only `fitting_group` names them."""
+    t = {"set:a": "dev", "set:b": "fitting", "set:c": "semi"}
+    assert tiers.fitting_group("set", "abc", t) == ["b"] and tiers.pick("set", "abc", tiers=t) == ["a"]
+    with pytest.raises(tiers.TierLocked, match="never read"):
+        tiers.pick("set", "abc", ("dev", "fitting"), t)
+    one = next(s for s, x in tiers.load().items() if x == "fitting")
+    with pytest.raises(tiers.TierLocked, match="never read"):
+        tiers.guard(one)
+
+
+def test_moves_between_tiers_are_recorded_and_never_loosen():
+    """Everyone a move names is in the tier it says, and nobody has gone from dev to a tier that confirms."""
+    f = json.loads(tiers.TIER_FILE.read_text(encoding="utf-8"))
+    for m in f["moves"]:
+        kinds = [k for k in m if "_to_" in k]
+        assert set(kinds) <= {"dev_to_fitting", "semi_to_dev", "semi_to_fitting"} and kinds
+        for k in kinds:
+            assert {f["speakers"][f"{m['corpus']}:{p}"] for p in m[k]} == {k.split("_to_")[1]}
+
+
 def test_dev_needs_nothing_and_the_rest_is_locked():
     assert tiers.pick("set", "abcde", tiers=SETS) == ["a"]
     for t in ("semi", "lockbox"):

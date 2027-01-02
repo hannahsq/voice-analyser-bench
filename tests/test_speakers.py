@@ -162,16 +162,17 @@ def test_committed_counts_agree_with_the_tiers():
 
 
 def test_committed_counts_against_known_draws():
-    """D-095's, D-125's and D-024's own counts, worked out separately when the tiers were drawn."""
+    """D-095's, D-125's and D-024's own counts, worked out separately when the tiers were drawn, with D-370's ten moves."""
     cells = speakers.load_cells()
 
     def n(tier, held=None, **k):
         return sum(c.n for c in speakers.choose(cells, **k) if c.tier == tier and held in (None, c.held))
 
     healthy = dict(corpus=["saarbruecken"], voice=["healthy"])
-    assert [n(t, who=["women"], **healthy) for t in tiers.TIERS] == [50, 180, 181]
-    assert [n(t, who=["men"], **healthy) for t in tiers.TIERS] == [50, 176, 174]
-    assert [n(t, held=True, **healthy) for t in tiers.TIERS] == [100, 277, 278]
+    assert [n(t, who=["women"], **healthy) for t in tiers.TIERS] == [50, 175, 181]
+    assert [n(t, who=["men"], **healthy) for t in tiers.TIERS] == [50, 171, 174]
+    assert [n(t, held=True, **healthy) for t in tiers.TIERS] == [100, 267, 278]
+    assert [n("fitting", True, who=[w], **healthy) for w in ("women", "men")] == [5, 5]
     assert [n(t, who=["women"], voice=["paresis"]) for t in tiers.TIERS] == [31, 23, 24]
     assert [n(t, who=["women"], corpus=["hillenbrand"]) for t in tiers.TIERS] == [29, 19, 0]
     assert [n(t, who=["girls"], corpus=["hillenbrand"]) for t in tiers.TIERS] == [11, 8, 0]

@@ -5,6 +5,8 @@
   docs/decisions.md.
 - lockbox: opened only at milestone acceptance, with the rule set beforehand; each opening is logged.
 - reserve / excluded (OFF_TIERS): in the file, never allowed by `filter_rows`.
+- fitting (D-370; also in OFF_TIERS): a few speakers moved out of dev for fitting settings on (`fitting_group`). Never scored on,
+  and never fed to a model. tiers.json's "moves" says who moved, and when.
 
 The lock (`unlock`): anything beyond dev needs an opening made for one claim, its corpora and one job (`openings`).
 
@@ -30,8 +32,9 @@ from .openings import USE_ENV  # noqa: F401  (names the opening a job runs in)
 
 TIERS = ("dev", "semi", "lockbox")
 # Values tiers.json may hold that no evaluation ever reads (D-095): "reserve", drawn and unopened, kept for a later
-# decision (training or evaluation) without a re-draw; "excluded", out of every tier (Saarbruecken's under-18s)
-OFF_TIERS = ("reserve", "excluded")
+# decision (training or evaluation) without a re-draw; "excluded", out of every tier (Saarbruecken's under-18s); "fitting",
+# for fitting settings only (D-370)
+OFF_TIERS = ("reserve", "excluded", "fitting")
 TIER_FILE = Path(__file__).with_name("tiers.json")
 LOG_ENV, DEFAULT_LOG = "VA_TIER_LOG", "docs/decisions.jsonl"
 LOGGED_AS = {"semi-private": "semi"}  # the log's name for a tier -> ours
@@ -175,6 +178,13 @@ def pick(corpus: str, ids: Iterable[str], allowed: Iterable[str] = ("dev",), tie
     ids = list(ids)
     kept = _choose((f"{corpus}:{i}" for i in ids), allowed, tiers)
     return [i for i in ids if f"{corpus}:{i}" in kept]
+
+
+def fitting_group(corpus: str, ids: Iterable[str], tiers: dict[str, str] | None = None) -> list[str]:
+    """The ids of `corpus`'s speakers in the fitting group, in order, for scripts that fit settings. Nothing is scored on them,
+    and they never train a model. Results on the corpus's other speakers should say that its room and microphone were seen."""
+    tiers = load() if tiers is None else tiers
+    return [i for i in ids if tier_of(f"{corpus}:{i}", tiers) == "fitting"]
 
 
 def filter_rows(rows: Iterable[ManifestRow], allowed: Iterable[str] = ("dev",), tiers: dict[str, str] | None = None) -> list[ManifestRow]:
